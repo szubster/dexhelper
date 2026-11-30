@@ -1,6 +1,6 @@
 # Foundry System Statistics
 
-*Generated at: 2026-11-29T23:23:07.806Z*
+*Generated at: 2026-11-30T04:33:59.367Z*
 
 ## Node Statistics
 
@@ -31,8 +31,8 @@
 |---|---|
 | Total PRs | 10000 |
 | Open PRs | 6 |
-| Merged PRs | 8936 |
-| Closed PRs | 1058 |
+| Merged PRs | 8935 |
+| Closed PRs | 1059 |
 
 ## Rejection Counts
 
