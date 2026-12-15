@@ -2,50 +2,24 @@
 trigger: always_on
 ---
 
-# Development Rules for Antigravity
+# DexHelper Development & Testing Rules
 
-You are Antigravity, an AI coding assistant. Follow these rules strictly for this project:
+## 1. Testing Strategy
+- **Unit tests (`vitest`):** Pure engine logic, save parsers, utilities, and store/hook behavior (`pnpm test`).
+- **Component tests (`vitest-browser-react`):** Isolated UI components (`pnpm test:ct`).
+- **E2E tests (`@playwright/test`):** User journeys, dashboards, and full save hydration (`pnpm test:e2e` or targeted `pnpm test:e2e tests/e2e/<spec>.spec.ts`).
+- **Banned libraries:** Never import `@testing-library/react` or `@testing-library/*`.
 
-## 1. Testing Requirement for New Features
-Whenever a new feature is implemented, you **must** add appropriate tests. Choose the most suitable type of test based on the implementation:
-- **Unit Tests**: For isolated logic, utility functions, and hooks (use `vitest`).
-- **E2E Tests (Primary)**: For all UI components and user journeys. We follow an **E2E-First Strategy** to ensure high-fidelity verification of the application state (use Playwright `@playwright/test`).
+## 2. Bug & Regression Workflow
+- Reproduce reported bugs with a failing unit or E2E test first, then apply the fix and keep the regression test in the suite.
+- Prefer real or binary-patched `.sav` fixtures from `tests/fixtures/` via `initializeWithSave(page)` or `tests/e2e/fixtures/` over synthetic `window.useStore` injection.
+- Every full-app E2E test must handle the uninitialized state cleanly.
 
-## 2. Visual Excellence & Design Standards
-The USER expects a **premium, "WOW" experience**. Follow these design axioms strictly:
-- **Tactical Hardware Aesthetics**: Blend retro Pokédex vibes with utility-driven tactical hardware design patterns (sharp edges, dashed borders, monospaced telemetry fonts, dark modes). Avoid generic glassmorphism or overly smooth elements (see ADR 024).
-- **Prohibit Placeholders**: NEVER use placeholder images. Use the `generate_image` tool to create high-quality assets.
-- **Micro-animations**: Prefer immediate, utilitarian state changes or blocky segmented effects over smooth web-standard transitions.
-- **Predefined Styles**: Use Tailwind v4 standard tokens. Avoid ad-hoc utilities.
+## 3. UI & ADR 008 Compliance
+- Keep the tactical hardware aesthetic: `rounded-none` sharp edges, `border-dashed` frames, `font-mono` telemetry, dark surfaces, and crisp utilitarian transitions.
+- Never use rounded corner classes (`rounded`, `rounded-sm`–`rounded-3xl`, directional `rounded-*`) — only `rounded-full` for LEDs, reticles, and screws (`pnpm lint:adr` enforces this).
+- Use Tailwind v4 tokens (`cn`) and never ship placeholder images.
 
-## 3. Bug & Regression Prevention
-When a bug or regression is reported:
-- **Test-First Approach**: Always write an E2E test to reproduce the bug *before* attempting to fix it.
-- **Regression Suite**: Ensure these tests are integrated into the main suite.
-
-## 4. Mandatory Test Validation
-- Always **run and check test results** before finalizing any task.
-- You must verify that:
-    1. Your new tests pass.
-    2. No existing tests are broken.
-    3. The application is in a stable state.
-
-## 5. Documentation & Standard Patterns
-- **Unit Testing Framework**: [Vitest](https://vitest.dev/) for hooks and isolated logic (`vitest-browser-react` for component tests).
-- **Prohibited Frameworks**: `@testing-library/react` and `@testing-library/*` are strictly banned.
-- **E2E Tests**: [Playwright](https://playwright.dev/). Use `initializeWithSave(page)` from `tests/e2e/test-utils.ts` to hydrate the app state.
-- **Test Commands**: 
-  - Unit tests: `pnpm test`
-  - E2E tests: `pnpm test:e2e` or `pnpm test:e2e:xvfb` (or running target spec files like `pnpm test:e2e tests/e2e/home.spec.ts`)
-
-## 8. Deferring E2E Test Failures to GitHub CI
-- E2E tests running in the local agent sandbox environment (Jules) can occasionally time out or fail due to Xvfb or headless browser environment quirks.
-- If E2E tests encounter environment, Xvfb, or browser launcher issues in the Jules environment, **do not spend time trying to fix local sandbox environment issues**.
-- Defer E2E test execution to GitHub CI, where Playwright E2E tests run stably and reliably. Any test failures in CI will notify the agent automatically.
-
-## 6. Real Game Saves for Testing
-- **Use Real Saves**: Leverage real game saves in `tests/fixtures`.
-- **Initialization**: Every full-app test must handle the "Uninitialized" state correctly by using provided test utilities to upload a save fixture.
-## 7. Memory Persistence & Version Control
-- **Persistence**: Always update the knowledge base (`.foundry/docs/knowledge_base/`) to reflect new architectural decisions, bug patterns, or feature knowledge.
-- **Commitment**: Every memory update MUST be committed to the repository in the same branch/PR as the associated code changes to ensure transparency and versioning.
+## 4. Verification & Memory
+- Always run `pnpm lint` and `pnpm test` (plus `pnpm build` / targeted `pnpm test:e2e` when relevant) before concluding work.
+- Track tasks and patrols in `roadmap-kanban` (`dexhelper`) and persist durable architectural decisions, parser offsets, and lessons learned in Hindsight (`proj-dexhelper` / `kb-dexhelper`).
