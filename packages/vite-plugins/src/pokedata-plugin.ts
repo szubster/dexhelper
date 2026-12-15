@@ -17,6 +17,7 @@ function readJsonl(filePath: string): any[] {
 export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
   const { sourceDir } = options;
   let cachedData: { finalContent: Buffer; hash: string } | null = null;
+  let resolvedBase = '/';
 
   function generateData() {
     const pokemon = readJsonl(path.join(sourceDir, 'pokemon.jsonl'));
@@ -70,7 +71,8 @@ export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
     },
     
     // During development, generate data on startup and watch for changes
-    configResolved() {
+    configResolved(config) {
+      resolvedBase = config.base.endsWith('/') ? config.base : `${config.base}/`;
       generateData();
     },
 
@@ -112,22 +114,20 @@ export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
     transformIndexHtml(_html, ctx) {
       // Don't inject prefetch in dev since the files are generated on the fly via middleware
       if (ctx.server) return;
-      // Get base from resolved Vite config
-      const basePath = '/dexhelper/';
       return [
         {
           tag: 'link',
-          attrs: { rel: 'prefetch', href: `${basePath}data/pokedata-gen1.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
+          attrs: { rel: 'prefetch', href: `${resolvedBase}data/pokedata-gen1.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
           injectTo: 'head',
         },
         {
           tag: 'link',
-          attrs: { rel: 'prefetch', href: `${basePath}data/pokedata-gen2.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
+          attrs: { rel: 'prefetch', href: `${resolvedBase}data/pokedata-gen2.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
           injectTo: 'head',
         },
         {
           tag: 'link',
-          attrs: { rel: 'prefetch', href: `${basePath}data/pokedata-gen3.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
+          attrs: { rel: 'prefetch', href: `${resolvedBase}data/pokedata-gen3.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
           injectTo: 'head',
         }
       ];

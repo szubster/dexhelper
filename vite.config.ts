@@ -14,9 +14,10 @@ import { pokedataPlugin } from '@dexhelper/vite-plugins';
 export default defineConfig(() => {
   const sourceDir = path.resolve(import.meta.dirname, 'data/db');
   const target = 'esnext';
+  const isCloudflarePages = process.env['CF_PAGES'] === '1' || process.env['CF_PAGES'] === 'true';
 
   return {
-    base: process.env['CF_PAGES'] === 'true' ? '/' : '/dexhelper/',
+    base: isCloudflarePages ? '/' : '/dexhelper/',
     plugins: [
       pokedataPlugin({ sourceDir }),
       tanstackRouter({
@@ -30,8 +31,15 @@ export default defineConfig(() => {
           name: 'DexHelper',
           short_name: 'DexHelper',
           description: 'A modern Pokedex with AI assistance',
+          display: 'standalone',
+          background_color: '#18181b',
           theme_color: '#ef4444',
           icons: [
+            {
+              src: 'icon-96.png',
+              sizes: '96x96',
+              type: 'image/png'
+            },
             {
               src: 'icon-192.png',
               sizes: '192x192',
@@ -40,7 +48,8 @@ export default defineConfig(() => {
             {
               src: 'icon-512.png',
               sizes: '512x512',
-              type: 'image/png'
+              type: 'image/png',
+              purpose: 'any maskable'
             }
           ]
         },

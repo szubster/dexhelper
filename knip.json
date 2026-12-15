@@ -10,7 +10,6 @@
     "src/contexts/binjgb/index.ts",
     "src/hooks/useBinjgb.ts",
     "scripts/gen3-fetch-locations.ts",
-    "functions/_middleware.ts",
     "functions/_worker.ts",
     "functions/api/saves/index.ts",
     "src/engine/saveParser/utils/index.ts",
