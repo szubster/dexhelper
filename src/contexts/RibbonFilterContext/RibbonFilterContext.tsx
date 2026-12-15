@@ -9,8 +9,7 @@ export interface RibbonFilterState {
 }
 
 export type RibbonFilterAction =
-  | { type: 'SET_FILTER_CATEGORY'; payload: RibbonCategory }
-  | { type: 'SET_SORT_BY'; payload: SortOption };
+  { type: 'SET_FILTER_CATEGORY'; payload: RibbonCategory } | { type: 'SET_SORT_BY'; payload: SortOption };
 
 const initialState: RibbonFilterState = {
   filterCategory: 'all',

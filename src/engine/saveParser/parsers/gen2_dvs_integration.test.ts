@@ -52,14 +52,13 @@ describe('Gen 2 DV Extraction Integration', () => {
   });
 
   customTest('should correctly extract and parse DVs from pc details', ({ loadSaveData }) => {
-    const data = loadSaveData('crystal.sav', true);
+    const data = loadSaveData('crystal-evolve.sav', true);
 
-    if (data.pcDetails.length > 0) {
-      const firstPcPoke = data.pcDetails[0];
+    expect(data.pcDetails.length).toBeGreaterThan(0);
+    const firstPcPoke = data.pcDetails[0];
 
-      expect(firstPcPoke?.dvs).toBeDefined();
-      expect(firstPcPoke?.dvs).toHaveProperty('hp');
-      expect(firstPcPoke?.dvs).toHaveProperty('atk');
-    }
+    expect(firstPcPoke?.dvs).toBeDefined();
+    expect(firstPcPoke?.dvs).toHaveProperty('hp');
+    expect(firstPcPoke?.dvs).toHaveProperty('atk');
   });
 });

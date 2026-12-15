@@ -63,10 +63,8 @@ test.describe('Gen 2 Box Analyzer Data Parsing E2E', () => {
     expect(partyPokemonInPc.length).toBe(0);
 
     // Make sure party details have the correct location
-    if (partyDetails.length > 0) {
-      for (const p of partyDetails) {
-        expect(p.storageLocation).toBe('Party');
-      }
+    for (const p of partyDetails) {
+      expect(p.storageLocation).toBe('Party');
     }
   });
 });
