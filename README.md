@@ -26,7 +26,9 @@ This project uses [Biome](https://biomejs.dev/) for linting and formatting. A pr
 
 ## Deployment
 
-Dexhelper is configured to be seamlessly deployed on Cloudflare Pages. The Vite configuration dynamically adjusts the base path to `/` when deployed via Cloudflare Pages (`CF_PAGES='true'`), overriding the default `/dexhelper/` base path used for GitHub Pages.
+Dexhelper supports both GitHub Pages (default `/dexhelper/` base path) and Cloudflare Pages (including per-PR preview deployments). Vite switches the base path to `/` whenever Cloudflare Pages injects `CF_PAGES=1` (or `CF_PAGES=true`).
+
+Cloudflare Access JWT validation is scoped strictly to `/api/saves/*` (`functions/api/saves/_middleware.ts`) and requires explicit `CLOUDFLARE_ACCESS_DOMAIN` and `CLOUDFLARE_ACCESS_AUD` environment variables. When those variables are unset (e.g. on PR preview deployments), the static SPA loads publicly and `/api/saves/*` fails closed with `401 Unauthorized` while the app operates in local/offline mode.
 
 
 ## Development and Testing
