@@ -12,7 +12,6 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AssistantRouteImport } from './routes/assistant'
 import { Route as BoxAnalyzerRouteImport } from './routes/box-analyzer'
-import { Route as DagRouteImport } from './routes/dag'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EmulatorRouteImport } from './routes/emulator'
 import { Route as Gen3DashboardRouteImport } from './routes/gen3-dashboard'
@@ -35,11 +34,6 @@ const AssistantRoute = AssistantRouteImport.update({
 const BoxAnalyzerRoute = BoxAnalyzerRouteImport.update({
   id: '/box-analyzer',
   path: '/box-analyzer',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const DagRoute = DagRouteImport.update({
-  id: '/dag',
-  path: '/dag',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -87,7 +81,6 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/box-analyzer': typeof BoxAnalyzerRoute
-  '/dag': typeof DagRoute
   '/dashboard': typeof DashboardRoute
   '/emulator': typeof EmulatorRoute
   '/gen3-dashboard': typeof Gen3DashboardRoute
@@ -101,7 +94,6 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/box-analyzer': typeof BoxAnalyzerRoute
-  '/dag': typeof DagRoute
   '/dashboard': typeof DashboardRoute
   '/emulator': typeof EmulatorRoute
   '/gen3-dashboard': typeof Gen3DashboardRoute
@@ -116,7 +108,6 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/assistant': typeof AssistantRoute
   '/box-analyzer': typeof BoxAnalyzerRoute
-  '/dag': typeof DagRoute
   '/dashboard': typeof DashboardRoute
   '/emulator': typeof EmulatorRoute
   '/gen3-dashboard': typeof Gen3DashboardRoute
@@ -132,7 +123,6 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/box-analyzer'
-    | '/dag'
     | '/dashboard'
     | '/emulator'
     | '/gen3-dashboard'
@@ -146,7 +136,6 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/box-analyzer'
-    | '/dag'
     | '/dashboard'
     | '/emulator'
     | '/gen3-dashboard'
@@ -160,7 +149,6 @@ export interface FileRouteTypes {
     | '/'
     | '/assistant'
     | '/box-analyzer'
-    | '/dag'
     | '/dashboard'
     | '/emulator'
     | '/gen3-dashboard'
@@ -175,7 +163,6 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AssistantRoute: typeof AssistantRoute
   BoxAnalyzerRoute: typeof BoxAnalyzerRoute
-  DagRoute: typeof DagRoute
   DashboardRoute: typeof DashboardRoute
   EmulatorRoute: typeof EmulatorRoute
   Gen3DashboardRoute: typeof Gen3DashboardRoute
@@ -207,13 +194,6 @@ declare module '@tanstack/react-router' {
       path: '/box-analyzer'
       fullPath: '/box-analyzer'
       preLoaderRoute: typeof BoxAnalyzerRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/dag': {
-      id: '/dag'
-      path: '/dag'
-      fullPath: '/dag'
-      preLoaderRoute: typeof DagRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -279,7 +259,6 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AssistantRoute: AssistantRoute,
   BoxAnalyzerRoute: BoxAnalyzerRoute,
-  DagRoute: DagRoute,
   DashboardRoute: DashboardRoute,
   EmulatorRoute: EmulatorRoute,
   Gen3DashboardRoute: Gen3DashboardRoute,

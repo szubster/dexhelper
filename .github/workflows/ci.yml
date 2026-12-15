@@ -44,12 +44,8 @@ jobs:
         run: pnpm lint:circular
       - name: Dependency Cruise Check
         run: pnpm lint:deps
-      - name: Foundry Schema Check
-        run: pnpm lint:foundry
       - name: Package JSON Sort Check
         run: pnpm lint:package-json
-      - name: Checkbox Format Check
-        run: pnpm check:checkboxes
 
   test:
     runs-on: ubuntu-latest
@@ -57,15 +53,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
         with:
-          fetch-depth: 0
-
-      - name: Get changed files
-        id: changed-files
-        uses: tj-actions/changed-files@v47
-        with:
-          files: |
-            packages/foundry/semantic/**
-
+          fetch-depth: 2
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -81,9 +69,6 @@ jobs:
         run: pnpm exec playwright install chromium --with-deps
       - name: Test
         run: pnpm test --coverage
-        env:
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          RUN_LLM_INTEGRATION_TESTS: ${{ steps.changed-files.outputs.any_changed == 'true' && 'true' || 'false' }}
       - name: Upload test results to Codecov
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v7
@@ -115,37 +100,6 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Audit Dependencies
         run: pnpm audit --prod --ignore-registry-errors
-
-  foundry:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-        with:
-          run_install: false
-      - name: Setup Node
-        uses: actions/setup-node@v7
-        with:
-          node-version-file: ".nvmrc"
-          cache: "pnpm"
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-      - name: Validate Foundry Schema
-        run: pnpm lint:foundry
-      - name: Verify Schema Documentation
-        run: node --experimental-strip-types scripts/verify-schema-documentation.ts
-      - name: Verify DAG References
-        run: node --experimental-strip-types packages/foundry/verify-dag-refs.ts
-      - name: Check Links
-        run: node --experimental-strip-types scripts/check-links.ts
-      - name: Test Foundry Scripts
-        run: cd packages/foundry && pnpm install --frozen-lockfile && npx vitest run
-      - name: Foundry Orchestrator Dry Run
-        run: node --experimental-strip-types packages/foundry/foundry-orchestrator.ts --dry-run --strict
 
   build:
     runs-on: ubuntu-latest

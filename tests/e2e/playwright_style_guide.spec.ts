@@ -1,5 +1,4 @@
 import { expect, test } from '@playwright/test';
-import { mockDagData } from './test-utils';
 
 test.describe('Testing Style Guide Verification', () => {
   test('uses locator.or() with strict mode', async ({ page }) => {
@@ -16,12 +15,5 @@ test.describe('Testing Style Guide Verification', () => {
     } else {
       await expect(page.locator('header').first().or(page.getByText(/TRNR/i).first()).first()).toBeVisible();
     }
-  });
-
-  test('successfully fetches and renders mock DAG data', async ({ page }) => {
-    await mockDagData(page);
-    await page.goto('./dag');
-    const p = page.getByText('idea-001').first();
-    await expect(p).toBeVisible();
   });
 });

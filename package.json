@@ -19,33 +19,24 @@
     "test": "tests"
   },
   "scripts": {
-    "antigravity": "node --experimental-strip-types packages/antigravity-orchestrator/cli.ts",
-    "antigravity:assign": "pnpm antigravity assign",
-    "antigravity:dispatch": "pnpm antigravity dispatch",
-    "antigravity:reconcile": "pnpm antigravity reconcile",
-    "antigravity:status": "pnpm antigravity status",
     "build": "vite build",
     "build:analyze": "ANALYZE=true vite build",
     "check:biome": "biome check --error-on-warnings .",
-    "check:checkboxes": "node --experimental-strip-types packages/foundry/utils/format-checkboxes.ts --check",
     "check:fix": "biome check --write --unsafe .",
     "clean": "rm -rf dist",
     "data:gen": "node --experimental-strip-types scripts/generate-pokedata.ts",
     "data:gen-maps": "node --experimental-strip-types scripts/generateMapLocations.ts",
     "dev": "vite --port=3000 --host=0.0.0.0",
     "feature-flag": "node --experimental-strip-types scripts/feature-flags/cli.ts",
-    "format": "pnpm format:biome && pnpm format:checkboxes",
-    "format:biome": "biome format .",
-    "format:checkboxes": "node --experimental-strip-types packages/foundry/utils/format-checkboxes.ts",
+    "format": "biome format .",
     "postinstall": "lefthook install || true",
     "knip": "knip",
-    "lint": "pnpm type-check && pnpm check:biome && pnpm exec oxlint -c .oxlintrc.json --type-aware --type-check . && pnpm knip && pnpm lint:circular && pnpm lint:deps && pnpm lint:foundry && pnpm lint:package-json && pnpm lint:adr",
+    "lint": "pnpm type-check && pnpm check:biome && pnpm exec oxlint -c .oxlintrc.json --type-aware --type-check . && pnpm knip && pnpm lint:circular && pnpm lint:deps && pnpm lint:package-json && pnpm lint:adr",
     "lint:adr": "node --experimental-strip-types scripts/verify-adr-compliance.ts",
     "lint:biome": "biome lint --error-on-warnings .",
     "lint:ci": "pnpm lint",
     "lint:circular": "dpdm --circular --no-warning --no-tree src/main.tsx",
     "lint:deps": "depcruise src packages",
-    "lint:foundry": "node --experimental-strip-types scripts/validate-foundry-schema.ts",
     "lint:oxlint": "pnpm exec oxlint -c .oxlintrc.json --type-aware --type-check .",
     "lint:package-json": "sort-package-json --check",
     "preview": "vite preview",
@@ -58,8 +49,7 @@
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:xvfb": "xvfb-run -a playwright test",
     "test:watch": "vitest",
-    "type-check": "tsc --noEmit",
-    "verify:refs": "pnpm --filter @dexhelper/foundry verify:refs"
+    "type-check": "tsc --noEmit"
   },
   "dependencies": {
     "@cloudflare/pages-plugin-cloudflare-access": "^1.0.5",
@@ -83,7 +73,6 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
-    "@11ty/gray-matter": "^3.0.0",
     "@biomejs/biome": "~2.6.6",
     "@cloudflare/workers-types": "^5.20261119.1",
     "@codecov/vite-plugin": "^2.0.1",

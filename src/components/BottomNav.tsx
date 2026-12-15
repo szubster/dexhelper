@@ -1,5 +1,5 @@
 import { useLocation } from '@tanstack/react-router';
-import { ArrowRightLeft, Database, GitGraph, LayoutGrid, Network, Settings2, Sparkles, Swords } from 'lucide-react';
+import { ArrowRightLeft, Database, LayoutGrid, Network, Settings2, Sparkles, Swords } from 'lucide-react';
 import { useStore } from '../store';
 import { NavButton } from './NavButton';
 import { TelemetryDecoration } from './TelemetryDecoration';
@@ -13,7 +13,6 @@ export function BottomNav() {
   const isDex = location.pathname === '/' || location.pathname.startsWith('/pokemon');
   const isStorage = location.pathname === '/storage';
   const isAssistant = location.pathname === '/assistant';
-  const isDag = location.pathname === '/dag';
   const isFrontier = location.pathname === '/dashboard';
   const isAnalyzer = location.pathname === '/box-analyzer';
   const isGen3Dashboard = location.pathname === '/gen3-dashboard';
@@ -86,10 +85,6 @@ export function BottomNav() {
             icon={Sparkles}
             isActive={isAssistant}
           />
-        </div>
-
-        <div className="h-full min-w-[52px] flex-1">
-          <NavButton to="/dag" ariaLabel="DAG" label="DAG" activeLabel="DAG" icon={GitGraph} isActive={isDag} />
         </div>
 
         {(saveData?.generation === 2 || saveData?.generation === 3) && (

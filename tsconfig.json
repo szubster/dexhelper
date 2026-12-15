@@ -9,6 +9,5 @@
     },
     "incremental": true,
     "types": ["@types/wicg-file-system-access"]
-  },
-  "exclude": ["packages/foundry", "packages/antigravity-orchestrator"]
+  }
 }

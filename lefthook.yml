@@ -4,10 +4,6 @@
 pre-commit:
   parallel: true
   commands:
-    validate-foundry-schema:
-      run: git diff --name-only --cached --diff-filter=d -- {staged_files} | xargs -r node --experimental-strip-types scripts/validate-foundry-schema.ts
-    link-checker:
-      run: node --experimental-strip-types scripts/check-links.ts {staged_files}
     biome-check:
       run: pnpm exec biome check --write --error-on-warnings --no-errors-on-unmatched --files-ignore-unknown=true {staged_files}
       stage_fixed: true
@@ -24,6 +20,3 @@ pre-commit:
       stage_fixed: true
     adr-compliance:
       run: node --experimental-strip-types scripts/verify-adr-compliance.ts
-    format-checkboxes:
-      run: node --experimental-strip-types packages/foundry/utils/format-checkboxes.ts {staged_files}
-      stage_fixed: true

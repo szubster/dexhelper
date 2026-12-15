@@ -86,10 +86,6 @@
       "maxSize": "25kb"
     },
     {
-      "path": "data/foundry.json",
-      "maxSize": "870kb"
-    },
-    {
       "path": "data/pokedata-core.msgpack",
       "maxSize": "600kb"
     },

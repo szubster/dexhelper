@@ -1,6 +1,6 @@
 import { CornerCrosshairs } from '@dexhelper/ui';
 import { Link } from '@tanstack/react-router';
-import { Database, GitGraph, LayoutGrid, Network, Sparkles, Swords } from 'lucide-react';
+import { Database, LayoutGrid, Network, Sparkles, Swords } from 'lucide-react';
 import React from 'react';
 import type { SaveData } from '../engine/saveParser';
 import { useFileSyncController } from '../hooks/useFileSyncController';
@@ -96,7 +96,6 @@ export function AppHeader({
               <NavigationTab to="/box-analyzer" icon={<Network size={14} />} label="SYS.ANLZ" />
               <NavigationTab to="/storage" icon={<Database size={14} />} label="SYS.STRG" />
               <NavigationTab to="/assistant" icon={<Sparkles size={14} />} label="SYS.ASST" />
-              <NavigationTab to="/dag" icon={<GitGraph size={14} />} label="SYS.DAG" />
               {(saveData.generation === 3 || saveData.generation === 2) && (
                 <NavigationTab to="/dashboard" icon={<Swords size={14} />} label="SYS.DASH" />
               )}

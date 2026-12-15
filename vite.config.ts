@@ -10,7 +10,6 @@ import { browserslistToTargets } from 'lightningcss';
 import browserslist from 'browserslist';
 
 import { pokedataPlugin } from '@dexhelper/vite-plugins';
-import { foundryPlugin } from '@dexhelper/vite-plugins';
 
 export default defineConfig(() => {
   const sourceDir = path.resolve(import.meta.dirname, 'data/db');
@@ -20,7 +19,6 @@ export default defineConfig(() => {
     base: process.env['CF_PAGES'] === 'true' ? '/' : '/dexhelper/',
     plugins: [
       pokedataPlugin({ sourceDir }),
-      foundryPlugin(),
       tanstackRouter({
         autoCodeSplitting: true,
       }),

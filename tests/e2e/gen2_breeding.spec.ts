@@ -1,10 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { clearStorage, initializeWithSave, mockDagData } from './test-utils';
+import { clearStorage, initializeWithSave } from './test-utils';
 
 test.describe('Gen 2 Breeding Dashboard - DV Overlap and Shiny Odds', () => {
   test.beforeEach(async ({ page }) => {
     await clearStorage(page);
-    await mockDagData(page);
   });
 
   test('should not show breeding pairs due to DV overlap (Incest Prevention)', async ({ page }) => {

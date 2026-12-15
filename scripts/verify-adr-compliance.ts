@@ -21,57 +21,6 @@ interface Violation {
     class: string;
 }
 
-export function checkAdr013ComplianceInFile(filePath: string): Violation[] {
-    const violations: Violation[] = [];
-    const project = new Project();
-
-    // Skip the Context provider itself as it's allowed to have state
-    const whitelist = [
-        'src/components/dashboard/DagContext.tsx',
-        'src/components/dashboard/hof/HallOfFameDashboard.tsx',
-        'src/components/dashboard/inventory/WildItemSelector.tsx',
-        'src/components/dashboard/progression/ProgressionTimeline.tsx',
-        'DagContext.tsx'
-    ];
-    if (whitelist.some(w => filePath.includes(w) || filePath.endsWith(w))) {
-        return violations;
-    }
-
-    const sourceFile = project.addSourceFileAtPath(filePath);
-
-    // Check imports for useState
-    const imports = sourceFile.getDescendantsOfKind(SyntaxKind.ImportDeclaration);
-    imports.forEach(imp => {
-        const namedImports = imp.getImportClause()?.getNamedBindings();
-        if (namedImports && namedImports.getKind() === SyntaxKind.NamedImports) {
-            (namedImports as import('ts-morph').NamedImports).getElements().forEach(element => {
-                if (element.getName() === 'useState') {
-                    violations.push({
-                        file: filePath,
-                        line: imp.getStartLineNumber(),
-                        class: 'useState - ADR 013 Violation: Use shared React Context instead of local state'
-                    });
-                }
-            });
-        }
-    });
-
-    // Check hooks for useState
-    const callExpressions = sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression);
-    callExpressions.forEach(callExpr => {
-        const expr = callExpr.getExpression();
-        if (expr.getKind() === SyntaxKind.Identifier && expr.getText() === 'useState') {
-            violations.push({
-                file: filePath,
-                line: callExpr.getStartLineNumber(),
-                class: 'useState - ADR 013 Violation: Use shared React Context instead of local state'
-            });
-        }
-    });
-
-    return violations;
-}
-
 export function findViolationsInFile(filePath: string): Violation[] {
     const violations: Violation[] = [];
     const project = new Project();
@@ -143,23 +92,12 @@ function main() {
         totalFiles++;
         try {
             const violations = findViolationsInFile(filePath);
-            const whitelist = [
-                "src/components/dashboard/hof/HallOfFameDashboard.tsx",
-                "src/components/dashboard/inventory/WildItemSelector.tsx",
-                "src/components/dashboard/progression/ProgressionTimeline.tsx"
-            ];
-            const adr013Violations = filePath.includes('components/dashboard/') && !whitelist.some(w => filePath.endsWith(w))
-                ? checkAdr013ComplianceInFile(filePath)
-                : [];
 
-            const allViolations = [...violations, ...adr013Violations];
-
-            if (allViolations.length > 0) {
+            if (violations.length > 0) {
                 hasViolations = true;
-                allViolations.forEach(v => {
+                violations.forEach(v => {
                     const relativePath = path.relative(rootDir, v.file);
-                    const errorType = v.class.includes('ADR 013 Violation') ? v.class : `Forbidden class '${v.class}'`;
-                    console.error(`Violation: ${errorType} found in ${relativePath}:${v.line}`);
+                    console.error(`Violation: Forbidden class '${v.class}' found in ${relativePath}:${v.line}`);
                 });
             }
         } catch (e) {
