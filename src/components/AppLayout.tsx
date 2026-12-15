@@ -1,5 +1,5 @@
 import type React from 'react';
-import { useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { AUTH_LOGGED_IN_INDICATOR } from '../contexts/AuthContext';
 import { saveDB } from '../db/SaveDB';
 import { parseSaveFile } from '../engine/saveParser/index';
@@ -7,35 +7,28 @@ import { useStore } from '../store';
 import { cn } from '../utils/cn';
 import { VERSION_THEMES } from '../utils/generationConfig';
 import { r2Client } from '../utils/r2/client';
-import { reloadPage } from '../utils/window';
 import { AppHeader } from './AppHeader';
 import { BottomNav } from './BottomNav';
-import { ConflictResolutionModal } from './ConflictResolutionModal';
 import { GlobalError } from './GlobalError';
-import { HiddenCertificate } from './hof/HiddenCertificate';
 import { RetroBackground } from './RetroBackground';
-import { SettingsModal } from './SettingsModal';
-import { VersionModal } from './VersionModal';
+
+const ConflictResolutionModal = lazy(() =>
+  import('./ConflictResolutionModal').then((m) => ({ default: m.ConflictResolutionModal })),
+);
+const HiddenCertificate = lazy(() => import('./hof/HiddenCertificate').then((m) => ({ default: m.HiddenCertificate })));
+const SettingsModal = lazy(() => import('./SettingsModal').then((m) => ({ default: m.SettingsModal })));
+const VersionModal = lazy(() => import('./VersionModal').then((m) => ({ default: m.VersionModal })));
 
 export function AppLayout({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    // Catch chunk load errors from Vite
-    const handleChunkError = (e: ErrorEvent) => {
-      if (e.message?.includes('Failed to fetch dynamically imported module')) {
-        reloadPage();
-      }
-    };
-    window.addEventListener('error', handleChunkError);
-    return () => window.removeEventListener('error', handleChunkError);
-  }, []);
-
   const saveData = useStore((s) => s.saveData);
   const setSaveData = useStore((s) => s.setSaveData);
   const error = useStore((s) => s.error);
   const setError = useStore((s) => s.setError);
   const manualVersion = useStore((s) => s.manualVersion);
   const setManualVersion = useStore((s) => s.setManualVersion);
+  const isSettingsOpen = useStore((s) => s.isSettingsOpen);
   const setIsSettingsOpen = useStore((s) => s.setIsSettingsOpen);
+  const isVersionModalOpen = useStore((s) => s.isVersionModalOpen);
   const setIsVersionModalOpen = useStore((s) => s.setIsVersionModalOpen);
   const conflictState = useStore((s) => s.conflictState);
   const resolveConflict = useStore((s) => s.resolveConflict);
@@ -170,23 +163,24 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         </div>
 
         <BottomNav />
-        <SettingsModal />
-        <VersionModal />
-        {conflictState && (
-          <ConflictResolutionModal
-            isOpen={conflictState.isOpen}
-            localMetadata={conflictState.localMetadata}
-            remoteMetadata={conflictState.remoteMetadata}
-            onKeepLocal={() => resolveConflict('keep_local')}
-            onPullRemote={() => resolveConflict('pull_remote')}
-          />
-        )}
-
-        {saveData?.hallOfFameRecords &&
-          saveData.hallOfFameRecords.length > 0 &&
-          saveData.hallOfFameRecords[0] !== undefined && (
-            <HiddenCertificate record={saveData.hallOfFameRecords[0]} gameVersion={effectiveVersion} />
+        <Suspense fallback={null}>
+          {isSettingsOpen && <SettingsModal />}
+          {isVersionModalOpen && <VersionModal />}
+          {conflictState?.isOpen && (
+            <ConflictResolutionModal
+              isOpen={conflictState.isOpen}
+              localMetadata={conflictState.localMetadata}
+              remoteMetadata={conflictState.remoteMetadata}
+              onKeepLocal={() => resolveConflict('keep_local')}
+              onPullRemote={() => resolveConflict('pull_remote')}
+            />
           )}
+          {saveData?.hallOfFameRecords &&
+            saveData.hallOfFameRecords.length > 0 &&
+            saveData.hallOfFameRecords[0] !== undefined && (
+              <HiddenCertificate record={saveData.hallOfFameRecords[0]} gameVersion={effectiveVersion} />
+            )}
+        </Suspense>
 
         <RetroBackground saveData={saveData} />
       </div>

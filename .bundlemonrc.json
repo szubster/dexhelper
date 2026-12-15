@@ -1,113 +1,119 @@
 {
   "baseDir": "./dist",
   "pathLabels": {
-    "hash": "[a-zA-Z0-9-_]+"
+    "hash": "[a-zA-Z0-9_-][a-zA-Z0-9_-][a-zA-Z0-9_-][a-zA-Z0-9_-][a-zA-Z0-9_-][a-zA-Z0-9_-][a-zA-Z0-9_-][a-zA-Z0-9_-]"
   },
-  "defaultCompression": "none",
-  "files": [
+  "defaultCompression": "gzip",
+  "groups": [
     {
-      "path": "index.html",
-      "maxSize": "5kb"
+      "path": "assets/*.js",
+      "maxSize": "380kb"
     },
     {
-      "path": "assets/index-<hash>.js",
-      "maxSize": "130kb"
-    },
-    {
-      "path": "assets/index-<hash>.css",
-      "maxSize": "235kb"
-    },
-    {
-      "path": "assets/react-<hash>.js",
-      "maxSize": "250kb"
-    },
-    {
-      "path": "assets/router-<hash>.js",
-      "maxSize": "90kb"
-    },
-    {
-      "path": "assets/query-<hash>.js",
-      "maxSize": "50kb"
-    },
-    {
-      "path": "assets/msgpackr-<hash>.js",
+      "path": "assets/*.css",
       "maxSize": "35kb"
     },
     {
-      "path": "assets/press-*<hash>.css",
+      "path": "assets/*.woff2",
       "maxSize": "100kb"
     },
     {
-      "path": "assets/*-<hash>.css",
-      "maxSize": "150kb"
-    },
-    {
-      "path": "assets/ui-primitives-<hash>.js",
-      "maxSize": "55kb"
-    },
-    {
-      "path": "assets/assistant-<hash>.js",
-      "maxSize": "75kb"
-    },
-    {
-      "path": "assets/safariZone-<hash>.js",
-      "maxSize": "55kb"
-    },
-    {
-      "path": "assets/routes-<hash>.js",
-      "maxSize": "45kb"
-    },
-    {
-      "path": "assets/esm-<hash>.js",
+      "path": "icon-*.png",
       "maxSize": "50kb"
+    }
+  ],
+  "files": [
+    {
+      "path": "index.html",
+      "maxSize": "2kb"
     },
     {
-      "path": "assets/dist-<hash>.js",
-      "maxSize": "35kb"
-    },
-    {
-      "path": "assets/gen3-<hash>.js",
-      "maxSize": "40kb"
-    },
-    {
-      "path": "assets/gen3-dashboard-<hash>.js",
-      "maxSize": "30kb"
-    },
-    {
-      "path": "assets/pokemon._pokemonId-<hash>.js",
-      "maxSize": "30kb"
-    },
-    {
-      "path": "assets/*Dashboard-<hash>.js",
-      "maxSize": "20kb"
-    },
-    {
-      "path": "assets/*-<hash>.js",
+      "path": "assets/index-<hash>.js",
       "maxSize": "25kb"
     },
     {
-      "path": "data/pokedata-core.msgpack",
-      "maxSize": "600kb"
+      "path": "assets/index-<hash>.css",
+      "maxSize": "35kb"
     },
     {
-      "path": "icon-512.png",
-      "maxSize": "520kb"
+      "path": "assets/react-<hash>.js",
+      "maxSize": "80kb"
     },
     {
-      "path": "icon-192.png",
-      "maxSize": "50kb"
+      "path": "assets/router-<hash>.js",
+      "maxSize": "35kb"
     },
     {
-      "path": "workbox-<hash>.js",
-      "maxSize": "50kb"
-    },
-    {
-      "path": "sw.js",
+      "path": "assets/query-<hash>.js",
       "maxSize": "15kb"
     },
     {
-      "path": "**/*.@(js|css|html|png|msgpack|webmanifest|json|hash|txt)",
-      "maxSize": "300kb"
+      "path": "assets/virtual-<hash>.js",
+      "maxSize": "15kb"
+    },
+    {
+      "path": "assets/ui-primitives-<hash>.js",
+      "maxSize": "30kb"
+    },
+    {
+      "path": "assets/vendor-<hash>.js",
+      "maxSize": "10kb"
+    },
+    {
+      "path": "assets/msgpackr-<hash>.js",
+      "maxSize": "10kb"
+    },
+    {
+      "path": "assets/routes-<hash>.js",
+      "maxSize": "15kb"
+    },
+    {
+      "path": "assets/assistant-<hash>.js",
+      "maxSize": "22kb"
+    },
+    {
+      "path": "assets/gen3-dashboard-<hash>.js",
+      "maxSize": "12kb"
+    },
+    {
+      "path": "assets/gen3-<hash>.js",
+      "maxSize": "16kb"
+    },
+    {
+      "path": "assets/pokemon._pokemonId-<hash>.js",
+      "maxSize": "12kb"
+    },
+    {
+      "path": "assets/*-<hash>.js",
+      "maxSize": "12kb"
+    },
+    {
+      "path": "assets/*-<hash>.woff2",
+      "maxSize": "50kb"
+    },
+    {
+      "path": "data/pokedata-core.msgpack",
+      "maxSize": "150kb"
+    },
+    {
+      "path": "icon-512.png",
+      "maxSize": "40kb"
+    },
+    {
+      "path": "icon-192.png",
+      "maxSize": "10kb"
+    },
+    {
+      "path": "workbox-<hash>.js",
+      "maxSize": "15kb"
+    },
+    {
+      "path": "sw.js",
+      "maxSize": "5kb"
+    },
+    {
+      "path": "**/*.@(js|css|html|png|woff2|msgpack|webmanifest|hash)",
+      "maxSize": "150kb"
     }
   ],
   "reportOutput": [

@@ -17,7 +17,7 @@ export default defineConfig({
       fileName: 'index',
     },
     sourcemap: true,
-    rollupOptions: {
+    rolldownOptions: {
       external: (id) => externalDeps.some((dep) => id === dep || id.startsWith(`${dep}/`)),
     },
   },

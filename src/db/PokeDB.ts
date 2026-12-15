@@ -1,5 +1,4 @@
 import { type IDBPDatabase, openDB, unwrap } from 'idb';
-import { Unpackr } from 'msgpackr';
 import { objectValues } from '../utils/object';
 import {
   type BerryMetadata,
@@ -17,6 +16,12 @@ import {
 
 let dbPromise: Promise<IDBPDatabase<PokeDBSchema>> | null = null;
 let syncPromise: Promise<void> | null = null;
+
+async function unpackMsgpack<T>(buffer: ArrayBuffer): Promise<T> {
+  const { Unpackr } = await import('msgpackr/unpack');
+  const unpackr = new Unpackr({ useRecords: true, variableMapSize: true, bundleStrings: true });
+  return unpackr.unpack(new Uint8Array(buffer)) as T;
+}
 
 /**
  * A utility function to fetch multiple records from IndexedDB by their keys simultaneously.
@@ -164,8 +169,7 @@ const syncData = async () => {
       }
       const buffer = await response.arrayBuffer();
 
-      const unpackr = new Unpackr({ useRecords: true, variableMapSize: true, bundleStrings: true });
-      const data: PokeDataExport = unpackr.unpack(new Uint8Array(buffer));
+      const data = await unpackMsgpack<PokeDataExport>(buffer);
 
       // Guard against outdated build hash vs actual data hash (rare edge case)
       if (existingHash?.value === data.hash) {
@@ -650,8 +654,7 @@ export const pokeDB = {
       }
       const buffer = await response.arrayBuffer();
 
-      const unpackr = new Unpackr({ useRecords: true, variableMapSize: true, bundleStrings: true });
-      const data: Partial<PokeDataExport> = unpackr.unpack(new Uint8Array(buffer));
+      const data = await unpackMsgpack<Partial<PokeDataExport>>(buffer);
 
       const tx = db.transaction(
         [DB_CONFIG.STORES.ENCOUNTERS, DB_CONFIG.STORES.LOCATIONS, DB_CONFIG.STORES.BERRIES, DB_CONFIG.STORES.METADATA],
