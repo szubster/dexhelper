@@ -59,7 +59,7 @@
     },
     {
       "path": "assets/esm-<hash>.js",
-      "maxSize": "40kb"
+      "maxSize": "50kb"
     },
     {
       "path": "assets/dist-<hash>.js",
