@@ -34,17 +34,7 @@ export type FilterType = (typeof FILTER_TYPES)[number];
  * across the application UI (e.g., in headers and list items).
  */
 export type PokeballType =
-  | 'poke'
-  | 'great'
-  | 'ultra'
-  | 'safari'
-  | 'heavy'
-  | 'lure'
-  | 'fast'
-  | 'friend'
-  | 'moon'
-  | 'love'
-  | 'level';
+  'poke' | 'great' | 'ultra' | 'safari' | 'heavy' | 'lure' | 'fast' | 'friend' | 'moon' | 'love' | 'level';
 
 // ─── Store Interface ─────────────────────────────────────────────────
 /**

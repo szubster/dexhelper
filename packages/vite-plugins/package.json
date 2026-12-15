@@ -6,11 +6,11 @@
   "main": "src/index.ts",
   "dependencies": {
     "msgpackr": "^2.1.4",
-    "vite": "^8.3.8"
+    "vite": "^8.4.3"
   },
   "devDependencies": {
     "@dexhelper/config": "workspace:*",
-    "@types/node": "^26.6.6",
+    "@types/node": "^26.6.12",
     "typescript": "~7.0.2"
   }
 }

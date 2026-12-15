@@ -1,12 +1,7 @@
 export type Severity = 'Warning' | 'Critical';
 
 export type ErrorCode =
-  | 'ChecksumError'
-  | 'OutOfBoundsId'
-  | 'ImpossibleMoveset'
-  | 'InvalidStat'
-  | 'CorruptedItem'
-  | 'UnknownAnomaly';
+  'ChecksumError' | 'OutOfBoundsId' | 'ImpossibleMoveset' | 'InvalidStat' | 'CorruptedItem' | 'UnknownAnomaly';
 
 export type Location =
   | { type: 'pc_box'; boxNumber: number; slot: number }

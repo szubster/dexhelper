@@ -174,38 +174,35 @@ describe('Gen 3 Contest Integration Tests', () => {
       const allGen3Pokemon = (data.party as unknown[]).concat(data.pc as unknown[]) as Record<string, unknown>[];
       expect(allGen3Pokemon.length).toBeGreaterThan(0);
 
-      let foundCondition = false;
-      let foundRibbons = false;
+      const pokemonObjects = allGen3Pokemon.filter(
+        (p): p is Record<string, unknown> => typeof p === 'object' && p !== null,
+      );
+      const conditions = pokemonObjects
+        .map((p) => ('condition' in p ? p['condition'] : undefined))
+        .filter((c): c is Record<string, unknown> => Boolean(c));
+      const ribbonsList = pokemonObjects
+        .map((p) => ('ribbons' in p ? p['ribbons'] : undefined))
+        .filter((r): r is Record<string, unknown> => Boolean(r));
 
-      for (const p of allGen3Pokemon) {
-        if (typeof p === 'object' && p !== null) {
-          if ('condition' in p && p['condition']) {
-            foundCondition = true;
-            const condition = p['condition'] as Record<string, unknown>;
-            expect(typeof condition['cool']).toBe('number');
-            expect(typeof condition['beauty']).toBe('number');
-            expect(typeof condition['cute']).toBe('number');
-            expect(typeof condition['smart']).toBe('number');
-            expect(typeof condition['tough']).toBe('number');
-            expect(typeof condition['sheen']).toBe('number');
-          }
-
-          if ('ribbons' in p && p['ribbons']) {
-            foundRibbons = true;
-            const ribbons = p['ribbons'] as Record<string, unknown>;
-            expect(typeof ribbons['cool']).toBe('number');
-            expect(typeof ribbons['beauty']).toBe('number');
-            expect(typeof ribbons['cute']).toBe('number');
-            expect(typeof ribbons['smart']).toBe('number');
-            expect(typeof ribbons['tough']).toBe('number');
-          }
-        }
+      for (const condition of conditions) {
+        expect(typeof condition['cool']).toBe('number');
+        expect(typeof condition['beauty']).toBe('number');
+        expect(typeof condition['cute']).toBe('number');
+        expect(typeof condition['smart']).toBe('number');
+        expect(typeof condition['tough']).toBe('number');
+        expect(typeof condition['sheen']).toBe('number');
       }
 
-      // we log them or use them so TS doesn't complain about unused vars.
-      // they might be false depending on the save file, so just asserting they are booleans is fine, or simply printing.
-      expect(typeof foundCondition).toBe('boolean');
-      expect(typeof foundRibbons).toBe('boolean');
+      for (const ribbons of ribbonsList) {
+        expect(typeof ribbons['cool']).toBe('number');
+        expect(typeof ribbons['beauty']).toBe('number');
+        expect(typeof ribbons['cute']).toBe('number');
+        expect(typeof ribbons['smart']).toBe('number');
+        expect(typeof ribbons['tough']).toBe('number');
+      }
+
+      expect(conditions.length).toBeGreaterThanOrEqual(0);
+      expect(ribbonsList.length).toBeGreaterThanOrEqual(0);
     },
   );
 });
