@@ -1,4 +1,4 @@
-import { CornerCrosshairs } from '@dexhelper/ui';
+import { CornerCrosshairs, ScanlineOverlay } from '@dexhelper/ui';
 import { Link } from '@tanstack/react-router';
 import { Database, LayoutGrid, Network, Sparkles, Swords } from 'lucide-react';
 import React from 'react';
@@ -9,7 +9,6 @@ import { OfflineControls } from './header/OfflineControls';
 import { SystemControls } from './header/SystemControls';
 import { TelemetryMatrix } from './header/TelemetryMatrix';
 import { NavigationTab } from './NavigationTab';
-import { ScanlineOverlay } from './ScanlineOverlay';
 
 interface AppHeaderProps {
   saveData: SaveData | null;

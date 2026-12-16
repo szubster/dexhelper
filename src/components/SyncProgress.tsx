@@ -1,10 +1,9 @@
-import { EdgeLabel } from '@dexhelper/ui';
+import { EdgeLabel, ScanlineOverlay } from '@dexhelper/ui';
 import { Activity, CheckCircle2, Key, Server } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { pokeDB } from '../db/PokeDB';
 import { cn } from '../utils/cn';
 import { LcdGrid } from './LcdGrid';
-import { ScanlineOverlay } from './ScanlineOverlay';
 import { TelemetryDecoration } from './TelemetryDecoration';
 
 interface SyncProgressDetail {

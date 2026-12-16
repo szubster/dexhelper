@@ -1,4 +1,4 @@
-import { PokerusBadge, ShinyBadge, TacticalBadge } from '@dexhelper/ui';
+import { PokerusBadge, ScanlineOverlay, ShinyBadge, TacticalBadge } from '@dexhelper/ui';
 import { useNavigate } from '@tanstack/react-router';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { Skull } from 'lucide-react';
@@ -13,7 +13,6 @@ import { HoverScanner } from './HoverScanner';
 import { LcdGrid } from './LcdGrid';
 import { PokemonSprite } from './pokemon/PokemonSprite';
 import { RackHandle } from './RackHandle';
-import { ScanlineOverlay } from './ScanlineOverlay';
 import { TacticalCard } from './TacticalCard';
 import { TacticalPanel } from './TacticalPanel';
 import { TargetingRings } from './TargetingRings';
