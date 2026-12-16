@@ -1,8 +1,8 @@
+import { ScanlineOverlay } from '@dexhelper/ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '../utils/cn';
 import { LcdGrid } from './LcdGrid';
-import { ScanlineOverlay } from './ScanlineOverlay';
 
 export const dataPointVariants = cva(
   'group relative flex flex-col justify-between overflow-hidden rounded-none border border-dashed transition-all duration-300',

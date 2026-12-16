@@ -1,8 +1,7 @@
-import { CornerCrosshairs } from '@dexhelper/ui';
+import { CornerCrosshairs, ScanlineOverlay } from '@dexhelper/ui';
 import type React from 'react';
 import { cn } from '../utils/cn';
 import { LcdGrid } from './LcdGrid';
-import { ScanlineOverlay } from './ScanlineOverlay';
 
 interface EmptyStateProps {
   label: string;

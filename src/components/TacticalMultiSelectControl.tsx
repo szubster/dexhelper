@@ -1,8 +1,7 @@
+import { HardwareScrews } from '@dexhelper/ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import type React from 'react';
 import { cn } from '../utils/cn';
-
-import { HardwareScrews } from './HardwareScrews';
 
 export const tacticalMultiSelectItemVariants = cva(
   'tactical-badge flex-1 border border-zinc-950 px-2 py-2.5 transition-all duration-75',

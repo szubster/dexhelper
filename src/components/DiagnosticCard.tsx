@@ -1,9 +1,8 @@
-import { CornerCrosshairs } from '@dexhelper/ui';
+import { CornerCrosshairs, ScanlineOverlay } from '@dexhelper/ui';
 import { Terminal } from 'lucide-react';
 import type React from 'react';
 import { cn } from '../utils/cn';
 import { LcdGrid } from './LcdGrid';
-import { ScanlineOverlay } from './ScanlineOverlay';
 import { TelemetrySparkline } from './TelemetrySparkline';
 
 interface DiagnosticCardProps {

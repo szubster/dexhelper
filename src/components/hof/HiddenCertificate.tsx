@@ -1,7 +1,7 @@
+import { HardwareScrews } from '@dexhelper/ui';
 import type React from 'react';
 import { useEffect, useState } from 'react';
 import { preloadFonts } from '../../utils/hof/font';
-import { HardwareScrews } from '../HardwareScrews';
 
 export interface HallOfFameRecord {
   playerName: string;

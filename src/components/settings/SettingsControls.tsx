@@ -1,10 +1,10 @@
+import { TacticalSegmentedControl } from '@dexhelper/ui';
 import { Archive, CircleDot, Settings2 } from 'lucide-react';
 import type { GameVersion, PokeballType } from '../../store';
 import type { GenerationConfig } from '../../utils/generationConfig';
 import { getGenerationConfig } from '../../utils/generationConfig';
 import { PokeballIcon } from '../PokeballIcon';
 import { SettingsRow } from '../SettingsRow';
-import { TacticalSegmentedControl } from '../TacticalSegmentedControl';
 
 interface SettingsControlsProps {
   effectiveVersion: GameVersion | 'unknown';

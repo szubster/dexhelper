@@ -1,9 +1,9 @@
+import { TacticalSegmentedControl } from '@dexhelper/ui';
 import { MapPin } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { EmptyState } from '../EmptyState';
 import { TacticalChecklistItem } from '../TacticalChecklistItem';
 import { TacticalPanel } from '../TacticalPanel';
-import { TacticalSegmentedControl } from '../TacticalSegmentedControl';
 import { TelemetryDecoration } from '../TelemetryDecoration';
 
 export interface HiddenItemUI {

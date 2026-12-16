@@ -1,4 +1,4 @@
-import { CornerCrosshairs } from '@dexhelper/ui';
+import { CornerCrosshairs, ScanlineOverlay, ShinyBadge, TacticalIconButton, TacticalModal } from '@dexhelper/ui';
 import { useQuery } from '@tanstack/react-query';
 import { AlertCircle, CheckCircle2, Monitor, X } from 'lucide-react';
 import React, { useEffect } from 'react';
@@ -33,9 +33,7 @@ const PokerusSpreadPlanner = React.lazy(() =>
   import('./PokerusSpreadPlanner').then((m) => ({ default: m.PokerusSpreadPlanner })),
 );
 
-import { ShinyBadge, TacticalIconButton, TacticalModal } from '@dexhelper/ui';
 import { LazyLoadWrapper } from './LazyLoadWrapper';
-import { ScanlineOverlay } from './ScanlineOverlay';
 
 interface PokemonDetailsProps {
   pokemonId: number;

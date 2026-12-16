@@ -1,9 +1,8 @@
-import { CornerCrosshairs } from '@dexhelper/ui';
+import { CornerCrosshairs, ScanlineOverlay } from '@dexhelper/ui';
 import { cva, type VariantProps } from 'class-variance-authority';
 import React from 'react';
 import { cn } from '../utils/cn';
 import { LcdGrid } from './LcdGrid';
-import { ScanlineOverlay } from './ScanlineOverlay';
 
 const panelVariants = cva('tactical-panel group relative', {
   variants: {

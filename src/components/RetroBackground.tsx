@@ -1,7 +1,6 @@
-import { CornerCrosshairs } from '@dexhelper/ui';
+import { CornerCrosshairs, ScanlineOverlay } from '@dexhelper/ui';
 import React, { useMemo } from 'react';
 import type { SaveData } from '../engine/saveParser';
-import { ScanlineOverlay } from './ScanlineOverlay';
 
 interface RetroBackgroundProps {
   saveData: SaveData | null;
