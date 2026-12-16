@@ -1,26 +1,28 @@
-import fs from 'node:fs';
 import { expect, test } from '@playwright/test';
+import { patchGen2Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave, waitForSync } from './test-utils';
-
-const ROAMING_LEGENDARIES_OFFSET_CRYSTAL = 0x28b6;
 
 test.describe('Gen 2 Roamer Dossier Rendering', () => {
   test.beforeEach(async ({ page }) => {
     await clearStorage(page);
   });
 
-  test('renders active Gen 2 roamer correctly with mocked save data', async ({ page }) => {
-    const fileBuffer = fs.readFileSync('tests/fixtures/crystal.sav');
-    const modifiedArray = new Uint8Array(fileBuffer);
+  test('renders active Gen 2 roamer correctly with binary-patched save data', async ({ page }) => {
+    const saveBytes = patchGen2Save('tests/fixtures/crystal.sav', {
+      isCrystal: true,
+      roamers: [
+        {
+          slot: 0,
+          speciesId: 243, // Raikou
+          level: 40,
+          mapGroup: 1,
+          mapId: 1,
+          hp: 120,
+        },
+      ],
+    });
 
-    // Raikou (Species ID 243)
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 0] = 243; // Species
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 1] = 40; // Level
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 2] = 1; // Map Group
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 3] = 1; // Map ID
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 4] = 120; // HP
-
-    await initializeWithSave(page, modifiedArray);
+    await initializeWithSave(page, saveBytes);
     await page.goto('./dashboard');
     await waitForSync(page);
 
@@ -33,17 +35,21 @@ test.describe('Gen 2 Roamer Dossier Rendering', () => {
   });
 
   test('renders inactive Gen 2 roamer correctly', async ({ page }) => {
-    const fileBuffer = fs.readFileSync('tests/fixtures/crystal.sav');
-    const modifiedArray = new Uint8Array(fileBuffer);
+    const saveBytes = patchGen2Save('tests/fixtures/crystal.sav', {
+      isCrystal: true,
+      roamers: [
+        {
+          slot: 0,
+          speciesId: 244, // Entei
+          level: 40,
+          mapGroup: 0,
+          mapId: 0,
+          hp: 0,
+        },
+      ],
+    });
 
-    // Entei (Species ID 244)
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 0] = 244; // Species
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 1] = 40; // Level
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 2] = 0; // Map Group (Inactive)
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 3] = 0; // Map ID (Inactive)
-    modifiedArray[ROAMING_LEGENDARIES_OFFSET_CRYSTAL + 4] = 0; // HP (Fainted/Inactive)
-
-    await initializeWithSave(page, modifiedArray);
+    await initializeWithSave(page, saveBytes);
     await page.goto('./dashboard');
     await waitForSync(page);
 

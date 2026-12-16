@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { patchGen2Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave } from './test-utils';
 
 test.describe('Pokerus State Exfiltration', () => {
@@ -7,7 +8,15 @@ test.describe('Pokerus State Exfiltration', () => {
   });
 
   test('displays pokerus badge for infected pokemon', async ({ page }) => {
-    await initializeWithSave(page, 'tests/fixtures/gold-pokerus.sav');
+    const saveBytes = patchGen2Save('tests/fixtures/gold-pokerus.sav', {
+      isCrystal: false,
+      patchPartySlots: {
+        0: { speciesId: 155, pokerus: { strain: 1, daysRemaining: 10 } },
+      },
+      pokedexOwned: [155],
+      pokedexSeen: [155],
+    });
+    await initializeWithSave(page, saveBytes);
 
     // Search for CYNDAQUIL to bring it into the virtualized viewport
     const searchInput = page.getByTestId('search-input');
@@ -25,12 +34,24 @@ test.describe('Pokerus State Exfiltration', () => {
     // The details dialog or panel should have the badge.
     const badge = page.locator('.tactical-badge', { hasText: '[PKRS INF: 10D]' }).first();
     await expect(badge).toBeVisible();
-    await expect(badge).toHaveText('[PKRS INF: 10D]'); // The strain we set
+    await expect(badge).toHaveText('[PKRS INF: 10D]');
   });
 
   test('displays pokerus badge for PC pokemon', async ({ page }) => {
-    // 148 is Dragonair, which has pokerus in this save
-    await initializeWithSave(page, 'tests/fixtures/gold-tid-15051.sav');
+    // 148 is Dragonair, placed cleanly in PC Box 1 with active Pokerus (strain 1, 15 days)
+    const saveBytes = patchGen2Save('tests/fixtures/gold-tid-15051.sav', {
+      isCrystal: false,
+      clearPcBoxes: true,
+      pcBoxMons: [
+        {
+          box: 1,
+          mons: [{ speciesId: 148, level: 45, pokerus: { strain: 1, daysRemaining: 15 } }],
+        },
+      ],
+      pokedexOwned: [148],
+      pokedexSeen: [148],
+    });
+    await initializeWithSave(page, saveBytes);
 
     // Search for DRAGONAIR to bring it into the virtualized viewport
     const searchInput = page.getByTestId('search-input');
@@ -48,24 +69,19 @@ test.describe('Pokerus State Exfiltration', () => {
     // The details dialog or panel should have the badge.
     const badge = page.locator('.tactical-badge', { hasText: '[PKRS INF: 15D]' }).first();
     await expect(badge).toBeVisible();
-    await expect(badge).toHaveText('[PKRS INF: 15D]'); // The strain we set
+    await expect(badge).toHaveText('[PKRS INF: 15D]');
   });
 
   test('displays uninfected pokerus badge for pokemon with strain 0', async ({ page }) => {
-    // 160 is Feraligatr, which is uninfected in this save (strain undefined, but badge renders for strain 0, let's inject a mock to make sure strain is 0)
-    await initializeWithSave(page, 'tests/fixtures/gold-tid-15051.sav');
-
-    await page.evaluate(() => {
-      // biome-ignore lint/suspicious/noExplicitAny: needed for E2E testing
-      const store = (window as any).__store();
-      const data = store.saveData;
-      // biome-ignore lint/suspicious/noExplicitAny: needed for E2E testing
-      const feraligatr = data.partyDetails.find((p: any) => p.speciesId === 160);
-      if (feraligatr) {
-        feraligatr.pokerus = { strain: 0, daysRemaining: 0 };
-      }
-      store.setSaveData({ ...data });
+    // 160 is Feraligatr (party slot 0): raw byte 0x01 decodes to { strain: 0, daysRemaining: 1 },
+    // which exercises PokerusBadge's strain === 0 branch via the real binary parser.
+    const saveBytes = patchGen2Save('tests/fixtures/gold-tid-15051.sav', {
+      isCrystal: false,
+      patchPartySlots: {
+        0: { pokerus: { strain: 0, daysRemaining: 1 } },
+      },
     });
+    await initializeWithSave(page, saveBytes);
 
     const searchInput = page.getByTestId('search-input');
     await searchInput.click({ force: true });
@@ -84,20 +100,14 @@ test.describe('Pokerus State Exfiltration', () => {
   });
 
   test('displays cured pokerus badge for pokemon with strain > 0 but daysRemaining = 0', async ({ page }) => {
-    // 176 is Togetic, which we will inject as cured
-    await initializeWithSave(page, 'tests/fixtures/gold-tid-15051.sav');
-
-    await page.evaluate(() => {
-      // biome-ignore lint/suspicious/noExplicitAny: needed for E2E testing
-      const store = (window as any).__store();
-      const data = store.saveData;
-      // biome-ignore lint/suspicious/noExplicitAny: needed for E2E testing
-      const togetic = data.partyDetails.find((p: any) => p.speciesId === 176);
-      if (togetic) {
-        togetic.pokerus = { strain: 3, daysRemaining: 0 };
-      }
-      store.setSaveData({ ...data });
+    // 176 is Togetic (party slot 1), binary-patched as cured (0x30: strain 3, 0 days remaining)
+    const saveBytes = patchGen2Save('tests/fixtures/gold-tid-15051.sav', {
+      isCrystal: false,
+      patchPartySlots: {
+        1: { pokerus: { strain: 3, daysRemaining: 0 } },
+      },
     });
+    await initializeWithSave(page, saveBytes);
 
     const searchInput = page.getByTestId('search-input');
     await searchInput.click({ force: true });
@@ -122,37 +132,20 @@ test.describe('Pokerus Spread Planner', () => {
   });
 
   test('displays spread planner when party has pokerus, showing warnings and risk suggestions', async ({ page }) => {
-    // We'll use the tid 15051 save and artificially construct a party so we know exact positions and names
-    await initializeWithSave(page, 'tests/fixtures/gold-tid-15051.sav');
-
-    await page.evaluate(() => {
-      // biome-ignore lint/suspicious/noExplicitAny: E2E injection
-      const store = (window as any).__store();
-      const data = store.saveData;
-
-      // Keep existing party array items, but mock their stats so we can test the planner.
-      // We will also use standard Pokemon names that we know will show up cleanly.
-      const slot1 = {
-        ...data.partyDetails[0],
-        speciesId: 1,
-        nickname: 'BULBASAUR',
-        pokerus: { strain: 1, daysRemaining: 1 },
-      };
-      const slot2 = { ...data.partyDetails[0], speciesId: 2, nickname: 'IVYSAUR', pokerus: undefined };
-      const slot3 = {
-        ...data.partyDetails[0],
-        speciesId: 3,
-        nickname: 'VENUSAUR',
-        pokerus: { strain: 1, daysRemaining: 0 },
-      };
-
-      data.partyDetails = [slot1, slot2, slot3, null, null, null];
-      store.setSaveData({ ...data });
+    const saveBytes = patchGen2Save('tests/fixtures/gold-tid-15051.sav', {
+      isCrystal: false,
+      party: [
+        { speciesId: 1, level: 20, nickname: 'BULBASAUR', pokerus: { strain: 1, daysRemaining: 1 } },
+        { speciesId: 2, level: 21, nickname: 'IVYSAUR', pokerus: null },
+        { speciesId: 3, level: 32, nickname: 'VENUSAUR', pokerus: { strain: 1, daysRemaining: 0 } },
+      ],
+      pokedexOwned: [1, 2, 3],
+      pokedexSeen: [1, 2, 3],
     });
+    await initializeWithSave(page, saveBytes);
 
     const searchInput = page.getByTestId('search-input');
     await searchInput.click({ force: true });
-    // Search for one of the nicknames we assigned
     await searchInput.fill('BULBASAUR');
     await expect(page.getByText('BULBASAUR', { exact: false }).first()).toBeVisible({ timeout: 15000 });
 
@@ -161,7 +154,6 @@ test.describe('Pokerus Spread Planner', () => {
       .first()
       .click();
 
-    // Scroll to the planner if necessary
     const planner = page
       .locator('.tactical-panel')
       .filter({ hasText: /Pokérus Spread Planner/i })
@@ -171,7 +163,6 @@ test.describe('Pokerus Spread Planner', () => {
     await expect(planner.getByText('[WARNING]')).toBeVisible();
     await expect(planner.getByText('Clock approaching midnight. Curing possible.')).toBeVisible();
 
-    // Get the first slot (index 0) which is #1
     const bulbaRow = planner.locator('> div > div').filter({ hasText: '#1' }).first();
     await expect(bulbaRow).toBeVisible();
     await expect(bulbaRow).toContainText('BULBASAUR');

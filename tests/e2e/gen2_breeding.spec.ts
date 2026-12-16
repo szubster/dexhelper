@@ -1,5 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { patchGen2Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave } from './test-utils';
+
+const BASE_GOLD_FIXTURE = 'tests/fixtures/saves/gen2/Pokemon Gold - TID 15051.sav';
 
 test.describe('Gen 2 Breeding Dashboard - DV Overlap and Shiny Odds', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,81 +10,35 @@ test.describe('Gen 2 Breeding Dashboard - DV Overlap and Shiny Odds', () => {
   });
 
   test('should not show breeding pairs due to DV overlap (Incest Prevention)', async ({ page }) => {
-    await initializeWithSave(page, 'tests/fixtures/saves/gen2/Pokemon Gold - TID 15051.sav');
-    await page.goto('./dashboard');
-    await expect(
-      page
-        .getByText('OPTIMAL BREEDING PAIRS')
-        .first()
-        .or(page.getByText('NO SHINY CARRIER BREEDING PAIRS AVAILABLE').first())
-        .first(),
-    ).toBeVisible({ timeout: 15000 });
-
-    await page.evaluate(() => {
-      const state = window.useStore.getState();
-      window.useStore.setState({
-        ...state,
-        saveData: {
-          ...state.saveData,
-          generation: 2,
-          partyDetails: [
-            {
-              speciesId: 25,
-              isShiny: true,
-              isShinyCarrier: false,
-              dvs: { atk: 15, def: 10, spd: 10, spc: 10 },
-            },
-            {
-              speciesId: 25,
-              isShiny: true,
-              isShinyCarrier: false,
-              dvs: { atk: 7, def: 10, spd: 10, spc: 10 },
-            },
-          ],
-          pcDetails: [],
-        } as unknown as typeof state.saveData,
-      });
+    const saveBytes = patchGen2Save(BASE_GOLD_FIXTURE, {
+      isCrystal: false,
+      clearPcBoxes: true,
+      party: [
+        { speciesId: 25, level: 25, dvs: { atk: 15, def: 10, spd: 10, spc: 10 } },
+        { speciesId: 25, level: 25, dvs: { atk: 7, def: 10, spd: 10, spc: 10 } },
+      ],
+      pokedexOwned: [25],
+      pokedexSeen: [25],
     });
+    await initializeWithSave(page, saveBytes);
+    await page.goto('./dashboard');
 
     await expect(page.getByText('NO SHINY CARRIER BREEDING PAIRS AVAILABLE').first()).toBeVisible({ timeout: 15000 });
   });
 
   test('should show shiny odds correctly for a valid pair', async ({ page }) => {
-    await initializeWithSave(page, 'tests/fixtures/saves/gen2/Pokemon Gold - TID 15051.sav');
-    await page.goto('./dashboard');
-    await expect(
-      page
-        .getByText('OPTIMAL BREEDING PAIRS')
-        .first()
-        .or(page.getByText('NO SHINY CARRIER BREEDING PAIRS AVAILABLE').first())
-        .first(),
-    ).toBeVisible({ timeout: 15000 });
-
-    await page.evaluate(() => {
-      const state = window.useStore.getState();
-      window.useStore.setState({
-        ...state,
-        saveData: {
-          ...state.saveData,
-          generation: 2,
-          partyDetails: [
-            {
-              speciesId: 25, // Pikachu
-              isShiny: true,
-              isShinyCarrier: false,
-              dvs: { atk: 15, def: 10, spd: 10, spc: 10 }, // Shiny Male
-            },
-            {
-              speciesId: 132, // Ditto, to guarantee pairing
-              isShiny: false,
-              isShinyCarrier: false,
-              dvs: { atk: 7, def: 5, spd: 10, spc: 12 }, // Non-shiny Ditto
-            },
-          ],
-          pcDetails: [],
-        } as unknown as typeof state.saveData,
-      });
+    const saveBytes = patchGen2Save(BASE_GOLD_FIXTURE, {
+      isCrystal: false,
+      clearPcBoxes: true,
+      party: [
+        { speciesId: 25, level: 25, dvs: { atk: 15, def: 10, spd: 10, spc: 10 } }, // Shiny Male Pikachu
+        { speciesId: 132, level: 25, dvs: { atk: 7, def: 5, spd: 10, spc: 12 } }, // Non-shiny Ditto
+      ],
+      pokedexOwned: [25, 132],
+      pokedexSeen: [25, 132],
     });
+    await initializeWithSave(page, saveBytes);
+    await page.goto('./dashboard');
 
     await expect(page.getByText('OPTIMAL BREEDING PAIRS').first()).toBeVisible({ timeout: 15000 });
 
@@ -89,29 +46,24 @@ test.describe('Gen 2 Breeding Dashboard - DV Overlap and Shiny Odds', () => {
     await expect(panel).toBeVisible();
 
     const textContent = await panel.textContent();
-    expect(textContent).toContain('MALE ODDS:1/64'); // Inherits from Pikachu
+    expect(textContent).toContain('MALE ODDS:1/64');
     expect(textContent).toContain('FEMALE ODDS:1/64');
   });
+
   test('should manually select breeding parents and calculate shiny odds', async ({ page }) => {
-    await initializeWithSave(page, 'tests/fixtures/saves/gen2/Pokemon Gold - TID 15051.sav');
+    const saveBytes = patchGen2Save(BASE_GOLD_FIXTURE, {
+      isCrystal: false,
+      clearPcBoxes: true,
+      party: [
+        { speciesId: 25, level: 25, dvs: { atk: 15, def: 10, spd: 10, spc: 10 } },
+        { speciesId: 132, level: 25, dvs: { atk: 7, def: 5, spd: 10, spc: 12 } },
+      ],
+      pokedexOwned: [25, 132],
+      pokedexSeen: [25, 132],
+    });
+    await initializeWithSave(page, saveBytes);
     await page.goto('./dashboard');
     await expect(page.getByText('MANUAL PAIR EVALUATION').first()).toBeVisible({ timeout: 15000 });
-
-    await page.evaluate(() => {
-      const state = window.useStore.getState();
-      window.useStore.setState({
-        ...state,
-        saveData: {
-          ...state.saveData,
-          generation: 2,
-          partyDetails: [
-            { speciesId: 25, isShiny: true, isShinyCarrier: false, dvs: { atk: 15, def: 10, spd: 10, spc: 10 } },
-            { speciesId: 132, isShiny: false, isShinyCarrier: false, dvs: { atk: 7, def: 5, spd: 10, spc: 12 } },
-          ],
-          pcDetails: [],
-        } as unknown as typeof state.saveData,
-      });
-    });
 
     const dropdowns = page.locator('.tactical-select');
     await dropdowns.nth(0).selectOption({ index: 1 });
