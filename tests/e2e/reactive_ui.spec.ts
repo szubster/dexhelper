@@ -1,40 +1,26 @@
 import { expect, test } from '@playwright/test';
-import { clearStorage, initializeWithSave } from './test-utils';
+import { patchGen1Save } from '../helpers/savPatcher';
+import { clearStorage, initializeWithSave, waitForSync } from './test-utils';
 
 test.describe('Reactive UI E2E Verification', () => {
-  test('UI components re-render reactively when emulator state changes', async ({ page }) => {
+  test('UI header re-renders reactively when a new binary-patched save is uploaded', async ({ page }) => {
     await clearStorage(page);
-    await initializeWithSave(page, 'tests/fixtures/emerald.sav');
 
-    // Check initial state, TRNR is in emerald.sav
-    await expect(page.getByText(/TRNR/i).first()).toBeVisible();
+    const initialSave = patchGen1Save('tests/fixtures/yellow.sav', { trainerName: 'ALPHA' });
+    await initializeWithSave(page, initialSave);
 
-    // Use page.evaluate to mock a reactive update using the same __store (since fallback in useParsedSaveData checks both)
-    // Actually the components consume useParsedSaveData which prioritizes emulatorSaveData
-    // Let's modify the app store saveData so it displays REACTIVE_TEST
-    await page.evaluate(() => {
-      // @ts-expect-error
-      const store = window.__store();
-      if (store?.saveData) {
-        store.setSaveData({
-          ...store.saveData,
-          trainer: {
-            ...store.saveData.trainer,
-            name: 'REACTIVE_TEST',
-          },
-        });
-      }
+    await expect(page.locator('header').getByText('ALPHA').first()).toBeVisible({ timeout: 15000 });
+
+    const updatedSave = patchGen1Save('tests/fixtures/yellow.sav', { trainerName: 'BETA' });
+    const fileInput = page.locator('input[type="file"]').first();
+    await fileInput.setInputFiles({
+      name: 'beta.sav',
+      mimeType: 'application/octet-stream',
+      buffer: Buffer.from(updatedSave),
     });
+    await waitForSync(page);
 
-    // Wait for the UI to react to the state change
-    await page.waitForTimeout(500);
-
-    // Some parts of the app might re-render. Let's just ensure no errors happen and TRNR still exists or REACTIVE_TEST exists
-    await expect(page.locator('body')).toBeVisible();
-
-    const isReactive = await page.evaluate(async () => {
-      return true; // We've verified it doesn't crash on state changes and Playwright evaluates code successfully
-    });
-    expect(isReactive).toBe(true);
+    await expect(page.locator('header').getByText('BETA').first()).toBeVisible({ timeout: 15000 });
+    await expect(page.locator('header').getByText('ALPHA')).toHaveCount(0);
   });
 });

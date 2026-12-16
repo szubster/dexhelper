@@ -13,8 +13,9 @@ export async function initializeWithSave(
   await page.waitForTimeout(500);
 
   const isInitialized = await page.getByText(/TRNR/i).first().isVisible({ timeout: 2000 });
+  const forceInject = savePathOrData instanceof Uint8Array;
 
-  if (!isInitialized) {
+  if (forceInject || !isInitialized) {
     let fileBuffer: Buffer;
     if (typeof savePathOrData === 'string') {
       fileBuffer = fs.readFileSync(savePathOrData);

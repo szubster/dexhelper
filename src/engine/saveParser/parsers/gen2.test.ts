@@ -1038,3 +1038,62 @@ describe('extractGen2Pkm', () => {
     expect(() => extractGen2Pkm(view, 10)).toThrow('The save file is corrupted or incomplete.');
   });
 });
+
+describe('Gen 2 Party Nicknames & Uninitialized Current Box Guard', () => {
+  it('parses party OT name and nickname from trailing Gen 2 party string arrays', () => {
+    const buffer = new ArrayBuffer(32768);
+    const view = new DataView(buffer);
+    // GS party with 1 Bulbasaur
+    view.setUint8(0x288a, 1);
+    view.setUint8(0x288b, 1);
+    view.setUint8(0x288b + 1, 0xff);
+    const dataStart = 0x288b + 7;
+    view.setUint8(dataStart, 1); // speciesId
+    view.setUint8(dataStart + 31, 12); // level
+
+    const otStart = dataStart + 6 * 48;
+    const nickStart = otStart + 6 * 11;
+    // "ASH" = 0x80, 0x92, 0x87, 0x50
+    view.setUint8(otStart, 0x80);
+    view.setUint8(otStart + 1, 0x92);
+    view.setUint8(otStart + 2, 0x87);
+    view.setUint8(otStart + 3, 0x50);
+    // "BULBA" = 0x81, 0x94, 0x8b, 0x81, 0x80, 0x50
+    view.setUint8(nickStart, 0x81);
+    view.setUint8(nickStart + 1, 0x94);
+    view.setUint8(nickStart + 2, 0x8b);
+    view.setUint8(nickStart + 3, 0x81);
+    view.setUint8(nickStart + 4, 0x80);
+    view.setUint8(nickStart + 5, 0x50);
+
+    const data = parseGen2(view, false);
+    expect(data.partyDetails[0]?.otName).toBe('ASH');
+    expect(data.partyDetails[0]?.nickname).toBe('BULBA');
+  });
+
+  it('ignores uninitialized currentBoxCount (> 20) and falls back to SRAM boxes', () => {
+    const buffer = new ArrayBuffer(32768);
+    const view = new DataView(buffer);
+    view.setUint8(0x288a, 1);
+    view.setUint8(0x288b, 1);
+    view.setUint8(0x288b + 1, 0xff);
+    view.setUint8(0x288b + 7, 1);
+
+    // Uninitialized WRAM box count = 0xFF, with junk bytes that would otherwise spill over
+    view.setUint8(0x2724, 0); // currentBoxNum = 0 (Box 1)
+    view.setUint8(0x2d10, 0xff);
+    view.setUint8(0x2d11 + 21 + 28 * 32, 148);
+
+    // Valid SRAM Box 1 at 0x4000 with 1 Pikachu (#25)
+    view.setUint8(0x4000, 1);
+    view.setUint8(0x4001, 25);
+    view.setUint8(0x4002, 0xff);
+    view.setUint8(0x4000 + 22, 25);
+    view.setUint8(0x4000 + 22 + 31, 10);
+
+    const data = parseGen2(view, false);
+    expect(data.pcDetails).toHaveLength(1);
+    expect(data.pcDetails[0]?.speciesId).toBe(25);
+    expect(data.pcDetails[0]?.storageLocation).toBe('Box 1');
+  });
+});

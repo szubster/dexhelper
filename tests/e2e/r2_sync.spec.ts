@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
+import { patchGen1Save } from '../helpers/savPatcher';
 import { PokedexGridModel } from './models/PokedexGridModel';
 import { clearStorage, waitForSync } from './test-utils';
 
@@ -244,69 +245,72 @@ test.describe('Cloudflare R2 Offline-First Save Syncing', () => {
   });
 
   test.describe('Conflict Resolution Modal', () => {
-    test('should display conflict modal and resolve by keeping local', async ({ page }) => {
-      const yellowPath = path.join('tests', 'fixtures', 'yellow.sav');
-      const yellowBuffer = fs.readFileSync(yellowPath);
-      await clearStorage(page);
-      await page.goto('.');
-      await waitForSync(page);
-      await page.evaluate(async (buffer) => {
-        const store = window.useStore.getState();
-        store.setConflictState({
-          isOpen: true,
-          localMetadata: { timestamp: 1600000000000, gameTime: '10:00' },
-          remoteMetadata: { timestamp: 1700000000000, gameTime: '15:00' },
-          localBuffer: new Uint8Array(buffer),
-          remoteBuffer: new Uint8Array(buffer),
-          saveId: 'save-1',
-        });
-      }, Array.from(yellowBuffer));
+    const setupConflictScenario = async (page: import('@playwright/test').Page) => {
+      const localSave = patchGen1Save('tests/fixtures/yellow.sav', { trainerName: 'LOCAL' });
+      const remoteSave = patchGen1Save('tests/fixtures/yellow.sav', { trainerName: 'CLOUD' });
+      const futureTimestamp = Date.now() + 3_600_000;
 
-      await expect(page.getByText('Save File Conflict')).toBeVisible();
+      await clearStorage(page);
+
+      await page.route('/api/saves', async (route) => {
+        await route.fulfill({ json: [{ id: 'save-1', lastModified: futureTimestamp }] });
+      });
+
+      await page.route('/api/saves/save-1', async (route) => {
+        if (route.request().method() === 'GET') {
+          await route.fulfill({
+            body: Buffer.from(remoteSave),
+            headers: { 'client-last-modified': String(futureTimestamp) },
+          });
+        } else if (route.request().method() === 'PUT') {
+          await route.fulfill({ status: 200 });
+        } else {
+          await route.continue();
+        }
+      });
+
+      await page.goto('.');
+      await page.evaluate(() => {
+        localStorage.setItem('isLoggedIn', 'true');
+      });
+      await waitForSync(page);
+
+      const fileInput = page.locator('input[type="file"]').first();
+      await fileInput.setInputFiles({
+        name: 'local.sav',
+        mimeType: 'application/octet-stream',
+        buffer: Buffer.from(localSave),
+      });
+    };
+
+    test('should display conflict modal and resolve by keeping local', async ({ page }) => {
+      const putRequestPromise = page.waitForRequest(
+        (request) => request.url().includes('/api/saves/save-1') && request.method() === 'PUT',
+      );
+      await setupConflictScenario(page);
+
+      await expect(page.getByText('Save File Conflict')).toBeVisible({ timeout: 10000 });
       await expect(page.getByRole('heading', { name: 'Local Save' })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Cloud Save' })).toBeVisible();
-      await expect(page.getByText('10:00')).toBeVisible();
-      await expect(page.getByText('15:00')).toBeVisible();
 
       await page.getByRole('button', { name: 'Keep Local' }).click();
       await expect(page.getByText('Save File Conflict')).toBeHidden();
-      await expect(
-        page
-          .locator('header')
-          .getByText(/YELLOW/i)
-          .first(),
-      ).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('header').getByText('LOCAL').first()).toBeVisible({ timeout: 10000 });
+
+      const putReq = await putRequestPromise;
+      expect(putReq.method()).toBe('PUT');
     });
 
     test('should display conflict modal and resolve by pulling remote', async ({ page }) => {
-      const yellowPath = path.join('tests', 'fixtures', 'yellow.sav');
-      const yellowBuffer = fs.readFileSync(yellowPath);
-      await clearStorage(page);
-      await page.goto('.');
-      await waitForSync(page);
-      await page.evaluate(async (buffer) => {
-        const store = window.useStore.getState();
-        store.setConflictState({
-          isOpen: true,
-          localMetadata: { timestamp: 1600000000000, gameTime: '10:00' },
-          remoteMetadata: { timestamp: 1700000000000, gameTime: '15:00' },
-          localBuffer: new Uint8Array(buffer),
-          remoteBuffer: new Uint8Array(buffer),
-          saveId: 'save-1',
-        });
-      }, Array.from(yellowBuffer));
+      await setupConflictScenario(page);
 
-      await expect(page.getByText('10:00')).toBeVisible();
-      await expect(page.getByText('15:00')).toBeVisible();
+      await expect(page.getByText('Save File Conflict')).toBeVisible({ timeout: 10000 });
+      await expect(page.getByRole('heading', { name: 'Local Save' })).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Cloud Save' })).toBeVisible();
 
       await page.getByRole('button', { name: 'Pull Remote' }).click();
       await expect(page.getByText('Save File Conflict')).toBeHidden();
-      await expect(
-        page
-          .locator('header')
-          .getByText(/YELLOW/i)
-          .first(),
-      ).toBeVisible({ timeout: 10000 });
+      await expect(page.locator('header').getByText('CLOUD').first()).toBeVisible({ timeout: 10000 });
     });
   });
 });

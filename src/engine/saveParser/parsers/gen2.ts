@@ -280,6 +280,7 @@ function parseGen2PokemonInstance(
   isCrystal: boolean,
   storageLocation: string,
   slot?: number,
+  nameOffsets?: { otNameOffset: number; nicknameOffset: number },
 ): PokemonInstance | undefined {
   let speciesId: number;
   let item: number;
@@ -308,15 +309,17 @@ function parseGen2PokemonInstance(
     level = view.getUint8(offset + POKEMON_OFFSET_LEVEL);
 
     currentHp = storageLocation === 'Party' ? view.getUint16(offset + POKEMON_OFFSET_CURRENT_HP, false) : undefined;
-    // OT names in daycare are immediately after the data block
-    otName =
-      storageLocation === 'Daycare'
-        ? decodeGen12String(view, offset + POKEMON_OFFSET_OT_NAME, POKEMON_NAME_LENGTH)
-        : undefined;
-    nickname =
-      storageLocation === 'Daycare'
-        ? decodeGen12String(view, offset + POKEMON_OFFSET_NICKNAME, POKEMON_NAME_LENGTH)
-        : undefined;
+    // OT names and nicknames in daycare sit immediately after the 32-byte data block,
+    // while party OT names and nicknames live in separate trailing arrays.
+    if (storageLocation === 'Daycare') {
+      otName = decodeGen12String(view, offset + POKEMON_OFFSET_OT_NAME, POKEMON_NAME_LENGTH);
+      nickname = decodeGen12String(view, offset + POKEMON_OFFSET_NICKNAME, POKEMON_NAME_LENGTH);
+    } else if (nameOffsets) {
+      const decodedOt = decodeGen12String(view, nameOffsets.otNameOffset, POKEMON_NAME_LENGTH);
+      const decodedNick = decodeGen12String(view, nameOffsets.nicknameOffset, POKEMON_NAME_LENGTH);
+      otName = decodedOt.length > 0 ? decodedOt : undefined;
+      nickname = decodedNick.length > 0 ? decodedNick : undefined;
+    }
   } catch (error) {
     if (error instanceof RangeError) {
       throw new Error('The save file is corrupted or incomplete.');
@@ -490,13 +493,18 @@ export function* iterateGen2Party(
   offsets: { partyCount: number; partySpecies: number },
   isCrystal: boolean,
 ) {
-  const partyCount = view.getUint8(offsets.partyCount);
+  const partyCount = Math.min(view.getUint8(offsets.partyCount), GEN2_MAX_PARTY_SIZE);
   const partyDataOffset = offsets.partySpecies + GEN2_PARTY_SPECIES_LIST_LENGTH; // After species list
+  const partyOtOffset = partyDataOffset + GEN2_MAX_PARTY_SIZE * GEN2_PARTY_POKEMON_BLOCK_SIZE;
+  const partyNicknameOffset = partyOtOffset + GEN2_MAX_PARTY_SIZE * POKEMON_NAME_LENGTH;
 
   for (let i = 0; i < partyCount; i++) {
     const speciesId = view.getUint8(offsets.partySpecies + i);
     const offset = partyDataOffset + i * GEN2_PARTY_POKEMON_BLOCK_SIZE;
-    const partyDetails = parseGen2PokemonInstance(view, offset, isCrystal, 'Party', i + 1);
+    const partyDetails = parseGen2PokemonInstance(view, offset, isCrystal, 'Party', i + 1, {
+      otNameOffset: partyOtOffset + i * POKEMON_NAME_LENGTH,
+      nicknameOffset: partyNicknameOffset + i * POKEMON_NAME_LENGTH,
+    });
     if (partyDetails) {
       yield { partyDetails, speciesId };
     }
@@ -527,13 +535,16 @@ export function* iterateGen2PCBoxes(
   const currentBoxNum = view.getUint8(offsets.currentBoxNum) & CURRENT_BOX_NUM_MASK;
   const currentBoxCount = view.getUint8(offsets.currentBoxCount);
   const currentBoxDataOffset = offsets.currentBoxSpecies + GEN2_BOX_SPECIES_LIST_LENGTH; // After species list
+  const hasValidCurrentBox = currentBoxCount <= GEN2_MAX_BOX_SIZE;
 
-  for (let i = 0; i < currentBoxCount; i++) {
-    const speciesId = view.getUint8(offsets.currentBoxSpecies + i);
-    const offset = currentBoxDataOffset + i * POKEMON_DATA_BLOCK_SIZE;
-    const pcDetails = parseGen2PokemonInstance(view, offset, isCrystal, `Box ${currentBoxNum + 1}`, i + 1);
-    if (pcDetails) {
-      yield { pcDetails, speciesId };
+  if (hasValidCurrentBox) {
+    for (let i = 0; i < currentBoxCount; i++) {
+      const speciesId = view.getUint8(offsets.currentBoxSpecies + i);
+      const offset = currentBoxDataOffset + i * POKEMON_DATA_BLOCK_SIZE;
+      const pcDetails = parseGen2PokemonInstance(view, offset, isCrystal, `Box ${currentBoxNum + 1}`, i + 1);
+      if (pcDetails) {
+        yield { pcDetails, speciesId };
+      }
     }
   }
 
@@ -555,7 +566,7 @@ export function* iterateGen2PCBoxes(
   ];
 
   for (const [i, offset] of boxOffsets.entries()) {
-    if (i === currentBoxNum) continue;
+    if (hasValidCurrentBox && i === currentBoxNum) continue;
     const count = view.getUint8(offset);
     if (count > GEN2_MAX_BOX_SIZE) continue;
     for (let j = 0; j < count; j++) {
