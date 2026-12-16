@@ -27,3 +27,10 @@ Before finishing a task, run:
 - `pnpm test`
 - `pnpm build` when touching routing, Vite config, or bundles
 - Targeted `pnpm test:e2e <spec>` for UI or E2E changes
+
+## Commits, PRs & Releases
+- **Conventional Commits** (enforced on PR titles by `.github/workflows/semantic-pr.yml`): `feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert`, optional scope (e.g. `parser`, `assistant`, `ui`, `pokedb`, `sync`, `deploy`, `ci`), and `!` or a `BREAKING CHANGE:` footer in the PR body for breaking changes. Fill in `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Merge policy:** `main` accepts only squash or rebase merges (`mergeCommitAllowed: false`, `deleteBranchOnMerge: false`). To land multiple PRs in sequence, use `.agents/skills/merge-pr-queue/`.
+- **Post-1.0 Semantic Versioning:** Breaking (`!` / `BREAKING CHANGE:`) → MAJOR, `feat` → MINOR, `fix`/`perf` → PATCH. Root and workspace `package.json` files stay at `"version": "0.0.0"`; git tags (`vX.Y.Z`) are the single source of truth with zero version-bump commits.
+- **Changelog & Releases:** Release notes are generated automatically from labeled PRs via `.github/release.yml` (labels synced by `.github/workflows/semantic-pr.yml`; release assets & provenance attestation built by `.github/workflows/release.yml`). `CHANGELOG.md` is a frozen historical archive through `2.0.0`.
+- **Release hygiene:** Prefer cutting a clean release tag on a stable baseline before starting multi-PR structural refactors or breaking changes. Evaluate and suggest Releases per `.agents/rules/release_cadence.md` (never cut/push a tag or GitHub Release without explicit user approval), and execute approved releases via `.agents/skills/cut-release/`.

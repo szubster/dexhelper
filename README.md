@@ -42,6 +42,12 @@ Cloudflare Access JWT validation is scoped strictly to `/api/saves/*` (`function
 - Run linting and type checking: `pnpm lint`
 - Detect unused files, exports, and dependencies: `pnpm run knip`
 - Build the project: `pnpm build`
+
+## Releases & Contributing
+
+- **Releases & Changelog:** Release notes from `v2.0.0` onward are published on [GitHub Releases](https://github.com/szubster/dexhelper/releases). Earlier history (`0.2.0`–`2.0.0`) is archived in [`CHANGELOG.md`](./CHANGELOG.md).
+- **Contributing:** See [`CONTRIBUTING.md`](./CONTRIBUTING.md) for local setup, Conventional Commits, Semantic Versioning, and verification guidelines.
+
 # Dependency Cruiser Configuration
 
 We use `dependency-cruiser` to enforce architectural boundaries and clean dependency management across our monorepo.

@@ -1,11 +1,109 @@
-# Dexhelper Changelog
+# DexHelper Changelog
 
-All notable changes to Dexhelper will be documented in this file.
+All notable changes to DexHelper through `2.0.0` are archived in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+> **Note:** This file is a historical archive covering `0.2.0` through `2.0.0`. Starting with `v2.0.0`, release notes are published automatically on [GitHub Releases](https://github.com/szubster/dexhelper/releases).
+
+## [2.0.0] - 2026-12-16
+### Added
+- Added `/in-game-trades` and `/rematch` routes with navigation entries for tracking in-game trades and trainer rematches.
+- Added Mystery Gift / Wonder Card state and data access layer, `FriendshipDisplay` component, and the `@dexhelper/pokedata-extractor` workspace scaffold.
+- Added the ADR 008 compliance check (`pnpm lint:adr`) to GitHub Actions CI.
+
+### Changed
+- Completed migration of `TacticalSegmentedControl`, `TacticalModal`, and `TacticalSelect` into `@dexhelper/ui`.
+- Optimized Vite 8 monorepo manual chunk splitting (`ui-primitives`, `react`, `router`, `query`, `msgpackr`) and tiered BundleMon budgets, while preserving enum optimizations in the data pipeline.
+- Upgraded toolchain and workspace dependencies to pnpm `12.29.0`, Biome `2.6.11`, and oxlint `1.98.0`, split GitHub Pages `deploy.yml` into separate `build` and `deploy` jobs, and moved repository agent instructions to local Antigravity rules.
+- Transitioned ongoing release notes from manual `CHANGELOG.md` updates to automated [GitHub Releases](https://github.com/szubster/dexhelper/releases).
+
+### Fixed
+- Fixed Cloudflare Pages per-PR preview deployments: scoped Cloudflare Access JWT validation strictly to `/api/saves/*` (failing closed with `401` when unset so PR previews run publicly in local/offline mode), detected native `CF_PAGES=1`, made `pokedataPlugin` respect Vite's configured base path, and removed duplicate `public/manifest.json`.
+- Fixed PWA stale-cache and Pokédex grid sprite loading stalls on save upload, resolved a circular dependency in `TacticalSelect`, and made `TelemetryMatrix` mobile responsive.
+
+### Removed
+- Retired the internal Foundry & Jules autonomous orchestration stack, the `/dag` Kanban/DAG view, `CHANGELOG-foundry.md`, Serena configuration, and 27 legacy automation workflows.
+
+### Security
+- Sanitized error logging in the shiny breeding store (CWE-209) and resolved remaining `pnpm audit` advisories (`terser`, `ws`, `minimatch`).
+
+## [1.7.0] - 2026-10-31
+### Added
+- Split shared infrastructure into monorepo workspace packages: `@dexhelper/ui`, `@dexhelper/vite-plugins` (`pokedataPlugin`), `@dexhelper/config`, and `@dexhelper/core`.
+- Added `/gen3-dashboard`, `/safari-zone`, and `/box-analyzer` routes.
+- Added Google Drive cloud save sync and webhook automation (`functions/api/webhooks/drive.ts`, OAuth, download, and channel renewal).
+- Added virtualized rendering for `PokedexGrid` and `StorageGrid` using `@tanstack/react-virtual`.
+- Added Hall of Fame Certificate image export (`html-to-image`), Mirage Island tracker, Gen 3 Trainer Card, Trick House, Volcanic Ash, E-Reader, Missed Items, Fame Checker, Event Flags, PC Wallpaper, Shoal Cave, Feebas Route 119 tile locator, Pokéblock Blender/Optimizer, Thief/Covet Optimizer, Pathfinder, Route Radar, Gen 2 Room Decorations & Mom's Savings dashboards, Living Dex ghost rendering, and a Feature Flag CLI with developer UI.
+- Added `dependency-cruiser` cross-package boundary enforcement to CI and pre-commit checks.
+
+### Changed
+- Upgraded to React 19.3 (adopting direct `<Context>` syntax), migrated core tactical UI primitives (Badges, Inputs, LEDs, Buttons) into `@dexhelper/ui`, switched PokeDB sync to `pokedata-core.msgpack`, adopted `cn` with bundler aliases, lazy-loaded Gen 3 details panels, and deduplicated Safari Zone, version-exclusive, and map-graph logic.
+
+### Fixed
+- Fixed mobile PWA bottom-bar visibility/occlusion, virtualized grid row positioning, Pokédex sprite loading loops and PWA sprite caching, Ruby/Sapphire Battle Tower parsing, Emerald-only Old Sea Map/Faraway Island isolation, Cloudflare Access domain scheme handling, Google Drive webhook channel registration, Gen 3 save detection heuristics, and FireRed/LeafGreen exclusives.
+
+### Removed
+- Removed `@xyflow`/xyflow dependencies and unused diagram code.
+
+### Security
+- Prevented path traversal in Cloudflare R2 bucket access, sanitized error logging (CWE-209) across Hall of Fame, Wild Item Selector, PokeDB sync, and BinjgbSyncEngine, and patched transitive advisories (`fast-uri`, `follow-redirects`, `zod`, `undici`, `serialize-javascript`).
+
+## [1.6.0] - 2026-08-31
+### Added
+- Added Cloudflare R2 cloud save sync (`functions/api/saves/*`, offline auth state, pull sync, conflict resolution modal, and graceful offline degradation).
+- Added the `/dashboard` route featuring Battle Frontier tracking, virtualized Global Ribbon Checklist (with Master Rank trackers), Shiny Carrier Breeding view, Pokégear Active Callers, Progression Timeline, Gen 3 Static Encounters, Secret Base Daily Rematches, Event Inventory Items, NPC Trade Flags, and Gen 3 RTC system-time fallback/overrides.
+- Added the `/emulator` browser WASM emulator UI scaffold (mGBA/binjgb).
+- Added Gen 3 Roamer Dossier, Concurrent Game Switcher, Pokédex Progress Analyzer, RNG TID/SID telemetry display, Semantic Evaluator engine, and Gen 3 parsers for Lottery, Trick House, Move Tutors (Emerald/FRLG), Hall of Fame, Daycare, Pokéblock Case, Trainer Defeat flags, Acro Bike maps, Shoal items, and player location.
+- Added automated ADR 008 tactical-aesthetic linting (`scripts/verify-adr-compliance.ts`), GitHub Actions `actionlint`, `fast-check` property testing, and PokéAPI ETL egg-move precomputation & Pokémon types.
+
+### Changed
+- Refactored `SaveData` to strict discriminated unions, lazy-loaded generation-specific save parsers, added MessagePack background prefetching and berry/match-call MsgPack serialization, migrated item lookups to PokeDB, compacted Pokédata JSONL with enums, removed ReactFlow overhead from Battle Frontier, and upgraded to pnpm 11.
+
+### Fixed
+- Fixed Gen 3 Feebas, Secret Base, Volcanic Ash, TV block, and growth substructure offsets; fixed Emerald move tutors, NPC trade flags, multi-step egg-move breeding chains, Gen 2 roamer HP and TM/HM bounds checks, SaveHistoryDB V1 schema, and Gen 1–3 version exclusives.
+
+### Removed
+- Removed Nuzlocke death tracking and Graveyard views, Argos CI integration, and the outdated `type-coverage` tool.
+
+### Security
+- Sanitized clipboard and raw error logging (CWE-209) and patched `brace-expansion`, `undici`, and `fast-uri` vulnerabilities.
+
+## [1.5.0] - 2026-06-30
+### Added
+- Added Generation 3 (Ruby, Sapphire, Emerald, FireRed, LeafGreen) foundation: DataView save parser with bounds checking, 32-bit personality value/nature parsing, Gen 3 map graph, Gen 3 Assistant strategy, PokéAPI Gen 3 ETL pipelines, and MessagePack (`msgpackr`) binary data serialization.
+- Added Gen 3 mechanics parsers for Contests (condition stats, sheen, ribbons, recommendations), Berry patches, Feebas seed/tile calculation, Mirage Island, Roamers, Secret Base, Active Swarms, Match Call, Mix Records, TV Block, and Battle Frontier symbols and win streaks.
+- Added live emulator save auto-sync via File System Access API background polling.
+- Added Cloudflare Pages infrastructure (`wrangler.toml`) and initial Cloudflare Access OAuth middleware.
+- Added Gen 1/2 save checksum validation, hidden item/coin flags, Gen 1 Hall of Fame parsing, Gen 2 Shiny Gene / Shiny Carrier detection & breeding pair algorithm, Unown Form Tracker, Time Capsule readiness indicators, Pokérus bitwise parsing, Gen 2 friendship & event data layer, Headbutt/Rock Smash encounter filtering, time-based Assistant suggestions, and PC item parsing.
+
+### Changed
+- Refactored `suggestionEngine` into modular generators, extracted reusable tactical Tailwind utilities (`tactical-panel`, `tactical-card`, `tactical-button`, `tactical-focus`, `tactical-input`), decomposed `AppHeader` and `SearchAndFilters`, centralized Node version in `.nvmrc`, optimized Vite chunking, upgraded `knip` to v6, and added circular dependency checking.
+
+### Fixed
+- Fixed Gen 1–3 version exclusives and move stat overrides, Gen 2 version detection, Headbutt/Rock Smash badge & move checks, Tyrogue stat-based evolution checks, Gen 2 shiny breeding rules, Gen 3 roamer & TV block parsing, and PokéAPI sync workflow automation.
+
+### Security
+- Mitigated vulnerabilities in `ws`, `tmp`, `esbuild`, and `undici`, removed `gray-matter` to mitigate YAML ReDoS, fixed CWE-285 incomplete URL matching in Vite middleware, and sanitized error logging (CWE-209) in save parsing and sync controllers.
+
+## [1.4.0] - 2026-05-17
+### Added
+- Expanded Generation 2 save parsing and Assistant intelligence: detailed inventory parsing, Hall of Fame and roamers parsing, Johto/Kanto map graph with indoor-to-outdoor resolution and cross-region distance routing, static gifts and NPC trades, Gen 2 Assistant strategy plugin, recursive evolution suggestions, and happiness-aware evolution recommendations.
+- Added legacy save migration to IndexedDB.
+- Extracted reusable tactical UI primitives (`TacticalCard`, `TacticalButton`, `TacticalInput`, `TacticalModal`, `TacticalBadge`, `CornerCrosshairs`, `LcdGrid`, `TelemetryDecoration`, `AppLayout`).
+- Added type-aware `oxlint`, `knip`, and `sort-package-json` checks to CI and pre-commit hooks.
+
+### Changed
+- Redesigned the application around the Tactical Hardware Aesthetic (ADR 008) across Assistant, Pokédex, Storage, Pokémon Details, Search, Location Suggestions, BottomNav, AppLayout, Settings, VersionModal, and SyncProgress.
+- Consolidated sprite rendering into `PokemonSprite`, improved keyboard navigation, ARIA labels, tooltips, and focus-visible indicators, optimized CI with parallel jobs and concurrency, upgraded to Vitest 4, and modularized Gen 1/2 save parsers.
+
+### Fixed
+- Fixed Gen 1 and Gen 2 version exclusives, NPC trade tables, Tyrogue evolution conditions, Gen 2 evolution item mappings, Bug Catching Contest data, multi-detail evolution suggestions, Gen 2 Hall of Fame count extraction, and cross-region map distance preservation.
+
+### Security
+- Sanitized error logging across UI components to prevent CWE-209 information leakage and updated `serialize-javascript` to mitigate an RCE vulnerability.
+
 ## [1.3.0] - 2026-04-20
 ### Changed
 - Converted Array.includes() to Set.has() in suggestion engine to optimize performance.
@@ -74,24 +172,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Localized evolution data architecture, Vite data plugin integration.
 - Aria-labels for icon-only buttons to improve accessibility.
+- Added module-level constants for Gen 3 fossil offsets.
+- Added unit tests for Gen 3 fossil revival state constants in `src/engine/saveParser/gen3/fossil/constants.test.ts`.
 
 ### Changed
 - Pre-computed mapping in StorageGrid to improve rendering performance.
 - React.memo for PokedexCard to avoid re-rendering.
 - Refactored save parser into modular files.
+- Bump `@vitejs/plugin-react` from 6.1.1 to 6.1.2, `vite` from 8.3.0 to 8.3.4, and `vitest` from 4.1.11 to 5.0.4 in the root directory.
 
 ### Fixed
 - Red/Blue starter catchable logic in suggestion engine.
 
 ### Removed
 - Legacy stat and type UI components.
-
-### Added
-- Added module-level constants for Gen 3 fossil offsets.
-- Added unit tests for Gen 3 fossil revival state constants in `src/engine/saveParser/gen3/fossil/constants.test.ts`.
-
-### Changed
-- Bump `@vitejs/plugin-react` from 6.1.1 to 6.1.2, `vite` from 8.3.0 to 8.3.4, and `vitest` from 4.1.11 to 5.0.4 in the root directory.
 
 ## [0.28.0] - 2026-04-12
 ### Changed
@@ -451,3 +545,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 [1.1.1]: https://github.com/szubster/dexhelper/compare/eca8138...ca65976
 [1.2.0]: https://github.com/szubster/dexhelper/compare/ca65976...4190489
 [1.3.0]: https://github.com/szubster/dexhelper/compare/4190489...4b11f2e
+[1.4.0]: https://github.com/szubster/dexhelper/compare/4b11f2e...07c2649
+[1.5.0]: https://github.com/szubster/dexhelper/compare/07c2649...c255118
+[1.6.0]: https://github.com/szubster/dexhelper/compare/c255118...ed718a3
+[1.7.0]: https://github.com/szubster/dexhelper/compare/ed718a3...a8e7eb0
+[2.0.0]: https://github.com/szubster/dexhelper/compare/a8e7eb0...902f9bc
