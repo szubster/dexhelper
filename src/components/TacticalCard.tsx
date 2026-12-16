@@ -37,6 +37,7 @@ interface TacticalCardProps {
   title?: string;
   testId?: string;
   pokemonId?: number;
+  matchState?: 'neutral' | 'highlighted' | 'dimmed' | undefined;
   className?: string;
   style?: React.CSSProperties;
   disabled?: boolean;
@@ -46,7 +47,10 @@ interface TacticalCardProps {
 // ⚡ Bolt: Wrapped TacticalCard in React.memo to prevent unnecessary DOM re-renders of up to 400 PC boxes when parent states change
 export const TacticalCard = React.memo(
   React.forwardRef<HTMLButtonElement, TacticalCardProps>(
-    ({ children, onClick, ariaLabel, title, testId, pokemonId, className, style, disabled, variant }, ref) => {
+    (
+      { children, onClick, ariaLabel, title, testId, pokemonId, matchState, className, style, disabled, variant },
+      ref,
+    ) => {
       return (
         <button
           ref={ref}
@@ -55,6 +59,7 @@ export const TacticalCard = React.memo(
           title={title}
           data-testid={testId}
           data-pokemon-id={pokemonId}
+          data-match-state={matchState}
           onClick={onClick}
           disabled={disabled}
           className={cn(cardVariants({ variant, className }))}

@@ -9,47 +9,38 @@ describe('AttributeFilters', () => {
     useStore.setState({ attributeFilters: {} });
   });
 
-  test('renders all filter sections', async () => {
-    await render(<AttributeFilters />);
+  test('renders backed attribute filter sections', async () => {
+    await render(<AttributeFilters generation={3} />);
 
     await expect.element(page.getByText('ATTRIBUTE_FILTERS')).toBeVisible();
     await expect.element(page.getByText('NATURE')).toBeVisible();
-    await expect.element(page.getByText('GENDER')).toBeVisible();
-    await expect.element(page.getByText('ABILITY')).toBeVisible();
+    await expect.element(page.getByText('GENDER', { exact: true })).toBeVisible();
     await expect.element(page.getByText('HELD ITEM')).toBeVisible();
-  });
-
-  test('updates ability filter on input', async () => {
-    await render(<AttributeFilters />);
-
-    const abilityInput = page.getByPlaceholder('Ability name...');
-    await abilityInput.fill('Intimidate');
-
-    expect(useStore.getState().attributeFilters.ability).toBe('Intimidate');
+    await expect.element(page.getByPlaceholder('Ability name...')).not.toBeInTheDocument();
   });
 
   test('updates held item filter on input', async () => {
-    await render(<AttributeFilters />);
+    await render(<AttributeFilters generation={3} />);
 
-    const heldItemInput = page.getByPlaceholder('Item name...');
+    const heldItemInput = page.getByTestId('attribute-filter-held-item');
     await heldItemInput.fill('Leftovers');
 
     expect(useStore.getState().attributeFilters.heldItem).toBe('Leftovers');
   });
 
   test('updates nature filter on select', async () => {
-    await render(<AttributeFilters />);
+    await render(<AttributeFilters generation={3} />);
 
-    const natureSelect = page.getByRole('combobox');
+    const natureSelect = page.getByTestId('attribute-filter-nature');
     await userEvent.selectOptions(natureSelect, 'jolly');
 
     expect(useStore.getState().attributeFilters.nature).toBe('jolly');
   });
 
   test('updates gender filter on click', async () => {
-    await render(<AttributeFilters />);
+    await render(<AttributeFilters generation={3} />);
 
-    const maleButton = page.getByText('Male', { exact: true });
+    const maleButton = page.getByTestId('attribute-filter-gender-male');
     await maleButton.click();
 
     expect(useStore.getState().attributeFilters.gender).toBe('Male');

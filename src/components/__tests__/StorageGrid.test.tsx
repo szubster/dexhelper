@@ -1,7 +1,8 @@
 import { beforeEach, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { useParsedSaveData } from '../../contexts/EmulatorContext';
+import { useStore } from '../../store';
 import { StorageGrid } from '../StorageGrid';
 
 // Mock TanStack Router
@@ -16,6 +17,7 @@ vi.mock('../../contexts/EmulatorContext', () => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  useStore.getState().resetMultiBoxFilters();
 });
 
 test('renders nothing when saveData is missing', async () => {
@@ -293,4 +295,67 @@ test('renders TimeCapsuleValidation tags when moves are empty array', async () =
   await render(<StorageGrid pokemonList={[{ id: 1, name: 'Bulbasaur' }]} />);
 
   await expect.element(page.getByText('[ READY ]')).toBeInTheDocument();
+});
+
+test('highlights matching cards, dims non-matches, and supports stat filters in storage grid', async () => {
+  (useParsedSaveData as ReturnType<typeof vi.fn>).mockReturnValue({
+    generation: 3,
+    partyDetails: [
+      {
+        speciesId: 1,
+        storageLocation: 'Party',
+        level: 50,
+        isShiny: false,
+        hash: '',
+        otName: 'RED',
+        nature: 13, // jolly
+        ivs: { hp: 31, atk: 31, def: 31, spatk: 31, spdef: 31, spd: 31 },
+      },
+    ],
+    pcDetails: [
+      {
+        speciesId: 4,
+        storageLocation: 'Box 1',
+        level: 10,
+        isShiny: true,
+        hash: '',
+        otName: 'BLUE',
+        nature: 3, // adamant
+        ivs: { hp: 5, atk: 12, def: 8, spatk: 4, spdef: 6, spd: 9 },
+      },
+    ],
+  });
+
+  await render(
+    <StorageGrid
+      pokemonList={[
+        { id: 1, name: 'Bulbasaur' },
+        { id: 4, name: 'Charmander' },
+      ]}
+    />,
+  );
+
+  // Expand advanced filters and toggle PERFECT IV
+  await page.getByTestId('toggle-advanced-filters').click();
+  await page.getByTestId('stat-filter-perfect-ivs').click();
+
+  const bulbaBtn = page.getByRole('button', { name: /View details for Bulbasaur in Party/i });
+  const charBtn = page.getByRole('button', { name: /View details for Charmander in Box 1/i });
+
+  await expect.element(bulbaBtn).toHaveAttribute('data-match-state', 'highlighted');
+  await expect.element(charBtn).toHaveAttribute('data-match-state', 'dimmed');
+  await expect.element(charBtn).toHaveClass(/opacity-20/);
+  await expect.element(page.getByTestId('multi-box-match-count')).toHaveTextContent('MATCHES: 1 / 2');
+  await expect.element(page.getByTestId('box-jump-party')).toBeVisible();
+
+  // Clear resets everything back to neutral
+  await page.getByTestId('multi-box-clear-filters').click();
+  await expect.element(bulbaBtn).toHaveAttribute('data-match-state', 'neutral');
+  await expect.element(charBtn).toHaveAttribute('data-match-state', 'neutral');
+
+  // Search with 0 matches preserves spatial cards while showing alert
+  await userEvent.fill(page.getByTestId('multi-box-search-input'), 'ZZZZZ');
+  await expect.element(page.getByTestId('multi-box-no-matches')).toBeVisible();
+  await expect.element(bulbaBtn).toHaveAttribute('data-match-state', 'dimmed');
+  await expect.element(charBtn).toHaveAttribute('data-match-state', 'dimmed');
 });

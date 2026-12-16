@@ -225,6 +225,8 @@ const GEN3_POKEMON_PV_OFFSET = 0x00;
 const GEN3_POKEMON_OT_ID_OFFSET = 0x04;
 const GEN3_POKEMON_NICKNAME_OFFSET = 0x08;
 const GEN3_POKEMON_NICKNAME_LENGTH = 10;
+const GEN3_POKEMON_OT_NAME_OFFSET = 0x14;
+const GEN3_POKEMON_OT_NAME_LENGTH = 7;
 const GEN3_POKEMON_CHECKSUM_OFFSET = 0x1c;
 const GEN3_POKEMON_DATA_OFFSET = 0x20;
 const GEN3_PARTY_STRUCT_SIZE = 100;
@@ -266,6 +268,7 @@ export interface Gen1PartyMonPatch {
   moves?: readonly number[];
   dvs?: DVsPatch;
   otName?: string;
+  nickname?: string;
 }
 
 export interface Gen1SavePatch {
@@ -332,6 +335,7 @@ export interface Gen3PokemonPatch {
   pv?: number;
   otId?: number;
   nickname?: string;
+  otName?: string;
   speciesId?: number;
   item?: number;
   moves?: readonly number[];
@@ -591,6 +595,7 @@ export function patchGen1Save(source: SaveSource, patch: Gen1SavePatch): Uint8Ar
     }
     const partyDataOffset = GEN1_PARTY_DATA_START_OFFSET + offsetShift + GEN1_PARTY_HEADER_LENGTH;
     const partyOtOffset = partyDataOffset + GEN1_PARTY_MAX_MONS * GEN1_PARTY_MON_LENGTH;
+    const partyNickOffset = partyOtOffset + GEN1_PARTY_MAX_MONS * GEN1_STRING_LENGTH;
 
     for (let i = 0; i < count; i++) {
       const mon = patch.party[i];
@@ -614,6 +619,9 @@ export function patchGen1Save(source: SaveSource, patch: Gen1SavePatch): Uint8Ar
       }
       if (mon.otName !== undefined) {
         bytes.set(encodeGen12String(mon.otName, GEN1_STRING_LENGTH), partyOtOffset + i * GEN1_STRING_LENGTH);
+      }
+      if (mon.nickname !== undefined) {
+        bytes.set(encodeGen12String(mon.nickname, GEN1_STRING_LENGTH), partyNickOffset + i * GEN1_STRING_LENGTH);
       }
     }
     bytes[GEN1_PARTY_DATA_START_OFFSET + count] = GEN1_EMPTY_SLOT;
@@ -774,6 +782,8 @@ export function patchGen2Save(source: SaveSource, patch: Gen2SavePatch): Uint8Ar
       const isCurrentWramBox = targetBoxIndex === currentBoxNum;
 
       const writeBox = (countOff: number, speciesOff: number, dataOff: number) => {
+        const boxOtOffset = dataOff + GEN2_MAX_BOX_SIZE * POKEMON_DATA_BLOCK_SIZE;
+        const boxNickOffset = boxOtOffset + GEN2_MAX_BOX_SIZE * POKEMON_NAME_LENGTH;
         bytes[countOff] = mons.length;
         for (let i = 0; i < GEN2_BOX_SPECIES_LIST_LENGTH; i++) {
           bytes[speciesOff + i] = GEN2_EMPTY_SLOT;
@@ -785,6 +795,7 @@ export function patchGen2Save(source: SaveSource, patch: Gen2SavePatch): Uint8Ar
           const monOff = dataOff + i * POKEMON_DATA_BLOCK_SIZE;
           bytes.fill(0, monOff, monOff + POKEMON_DATA_BLOCK_SIZE);
           writeGen2MonFields(bytes, view, monOff, { level: 30, ...mon }, false);
+          writeGen2PartyNames(bytes, boxOtOffset, boxNickOffset, i, mon, true);
         }
         bytes[speciesOff + mons.length] = GEN2_EMPTY_SLOT;
       };
@@ -935,6 +946,9 @@ function patchGen3PokemonStruct(
 
   if (patch.nickname !== undefined) {
     bytes.set(encodeGen3String(patch.nickname, GEN3_POKEMON_NICKNAME_LENGTH), offset + GEN3_POKEMON_NICKNAME_OFFSET);
+  }
+  if (patch.otName !== undefined) {
+    bytes.set(encodeGen3String(patch.otName, GEN3_POKEMON_OT_NAME_LENGTH), offset + GEN3_POKEMON_OT_NAME_OFFSET);
   }
 
   // Canonical GAEM offsets: G=0, A=12, E=24, M=36

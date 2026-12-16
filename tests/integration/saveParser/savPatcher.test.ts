@@ -65,6 +65,7 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
             moves: [84, 85],
             dvs: { atk: 15, def: 10, spd: 10, spc: 10 },
             otName: 'PATCHED',
+            nickname: 'SPARKY',
           },
         ],
         pokedexOwned: [1, 25, 150],
@@ -91,6 +92,7 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
       expect(parsed.party).toEqual([25]);
       expect(parsed.partyDetails[0]?.level).toBe(42);
       expect(parsed.partyDetails[0]?.isShiny).toBe(true);
+      expect(parsed.partyDetails[0]?.nickname).toBe('SPARKY');
       expect(parsed.owned.has(150)).toBe(true);
     });
 
@@ -138,6 +140,8 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
                 speciesId: 148,
                 level: 40,
                 pokerus: { strain: 1, daysRemaining: 15 },
+                otName: 'GOLD',
+                nickname: 'DRACO',
               },
             ],
           },
@@ -164,6 +168,8 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
       expect(parsed.partyDetails[2]?.pokerus).toEqual({ strain: 3, daysRemaining: 0 });
       expect(parsed.pcDetails).toHaveLength(1);
       expect(parsed.pcDetails[0]?.speciesId).toBe(148);
+      expect(parsed.pcDetails[0]?.otName).toBe('GOLD');
+      expect(parsed.pcDetails[0]?.nickname).toBe('DRACO');
       expect(parsed.pcDetails[0]?.pokerus).toEqual({ strain: 1, daysRemaining: 15 });
       expect(parsed.unownDex?.slice(0, 3)).toEqual([1, 2, 3]);
     });
@@ -218,6 +224,9 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
           0: {
             speciesId: 25,
             level: 77,
+            nickname: 'PIKAACE',
+            otName: 'BRENDAN',
+            ivs: { hp: 31, atk: 31, def: 31, spd: 31, spAtk: 31, spDef: 31 },
             pokerus: { strain: 2, daysRemaining: 3 },
             ribbons: { cool: 4, champion: true, effort: true },
           },
@@ -227,9 +236,12 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
             box: 1,
             slot: 0,
             patch: {
-              pv: 0x12345678,
+              pv: 0x00010002,
               otId: 0x00010002,
               speciesId: 384,
+              nickname: 'SKYHIGH',
+              otName: 'MAY',
+              ivs: { hp: 31, atk: 30, def: 29, spd: 28, spAtk: 27, spDef: 26 },
               pokerus: { strain: 4, daysRemaining: 0 },
               ribbons: { beauty: 3, victory: true },
             },
@@ -257,6 +269,10 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
       expect(parsed.trainerName).toBe('TESTER');
       expect(parsed.partyDetails[0]?.speciesId).toBe(25);
       expect(parsed.partyDetails[0]?.level).toBe(77);
+      expect(parsed.partyDetails[0]?.nickname).toBe('PIKAACE');
+      expect(parsed.partyDetails[0]?.otName).toBe('BRENDAN');
+      expect(parsed.partyDetails[0]?.ivs).toEqual({ hp: 31, atk: 31, def: 31, spd: 31, spatk: 31, spdef: 31 });
+      expect(parsed.partyDetails[0]?.hiddenPower).toEqual({ type: 'Dark', power: 70 });
       expect(parsed.partyDetails[0]?.pokerus).toEqual({ strain: 2, daysRemaining: 3 });
       expect(parsed.partyDetails[0]?.ribbons?.cool).toBe(4);
       expect(parsed.partyDetails[0]?.ribbons?.champion).toBe(true);
@@ -264,6 +280,11 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
 
       const box1Slot0 = parsed.pcDetails.find((p) => p.storageLocation === 'Box 1' && p.slot === 0);
       expect(box1Slot0?.speciesId).toBe(384);
+      expect(box1Slot0?.nickname).toBe('SKYHIGH');
+      expect(box1Slot0?.otName).toBe('MAY');
+      expect(box1Slot0?.isShiny).toBe(true);
+      expect(box1Slot0?.ivs).toEqual({ hp: 31, atk: 30, def: 29, spd: 28, spatk: 27, spdef: 26 });
+      expect(box1Slot0?.hiddenPower).toBeDefined();
       expect(box1Slot0?.pokerus).toEqual({ strain: 4, daysRemaining: 0 });
       expect(box1Slot0?.ribbons?.beauty).toBe(3);
       expect(box1Slot0?.ribbons?.victory).toBe(true);

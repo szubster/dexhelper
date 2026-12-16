@@ -535,13 +535,18 @@ export function* iterateGen2PCBoxes(
   const currentBoxNum = view.getUint8(offsets.currentBoxNum) & CURRENT_BOX_NUM_MASK;
   const currentBoxCount = view.getUint8(offsets.currentBoxCount);
   const currentBoxDataOffset = offsets.currentBoxSpecies + GEN2_BOX_SPECIES_LIST_LENGTH; // After species list
+  const currentBoxOtOffset = currentBoxDataOffset + GEN2_MAX_BOX_SIZE * POKEMON_DATA_BLOCK_SIZE;
+  const currentBoxNicknameOffset = currentBoxOtOffset + GEN2_MAX_BOX_SIZE * POKEMON_NAME_LENGTH;
   const hasValidCurrentBox = currentBoxCount <= GEN2_MAX_BOX_SIZE;
 
   if (hasValidCurrentBox) {
     for (let i = 0; i < currentBoxCount; i++) {
       const speciesId = view.getUint8(offsets.currentBoxSpecies + i);
       const offset = currentBoxDataOffset + i * POKEMON_DATA_BLOCK_SIZE;
-      const pcDetails = parseGen2PokemonInstance(view, offset, isCrystal, `Box ${currentBoxNum + 1}`, i + 1);
+      const pcDetails = parseGen2PokemonInstance(view, offset, isCrystal, `Box ${currentBoxNum + 1}`, i + 1, {
+        otNameOffset: currentBoxOtOffset + i * POKEMON_NAME_LENGTH,
+        nicknameOffset: currentBoxNicknameOffset + i * POKEMON_NAME_LENGTH,
+      });
       if (pcDetails) {
         yield { pcDetails, speciesId };
       }
@@ -569,10 +574,16 @@ export function* iterateGen2PCBoxes(
     if (hasValidCurrentBox && i === currentBoxNum) continue;
     const count = view.getUint8(offset);
     if (count > GEN2_MAX_BOX_SIZE) continue;
+    const boxDataOffset = offset + BOX_DATA_BLOCK_OFFSET;
+    const boxOtOffset = boxDataOffset + GEN2_MAX_BOX_SIZE * POKEMON_DATA_BLOCK_SIZE;
+    const boxNicknameOffset = boxOtOffset + GEN2_MAX_BOX_SIZE * POKEMON_NAME_LENGTH;
     for (let j = 0; j < count; j++) {
       const speciesId = view.getUint8(offset + BOX_SPECIES_LIST_OFFSET + j);
-      const pOff = offset + BOX_DATA_BLOCK_OFFSET + j * POKEMON_DATA_BLOCK_SIZE;
-      const pcDetails = parseGen2PokemonInstance(view, pOff, isCrystal, `Box ${i + 1}`, j + 1);
+      const pOff = boxDataOffset + j * POKEMON_DATA_BLOCK_SIZE;
+      const pcDetails = parseGen2PokemonInstance(view, pOff, isCrystal, `Box ${i + 1}`, j + 1, {
+        otNameOffset: boxOtOffset + j * POKEMON_NAME_LENGTH,
+        nicknameOffset: boxNicknameOffset + j * POKEMON_NAME_LENGTH,
+      });
       if (pcDetails) {
         yield { pcDetails, speciesId };
       }

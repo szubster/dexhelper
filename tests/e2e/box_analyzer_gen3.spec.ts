@@ -1,63 +1,70 @@
 import { expect, test } from '@playwright/test';
+import { patchGen3Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave, waitForSync } from './test-utils';
 
 test.describe('Gen 3 Box Analyzer Save Parsing Validation E2E', () => {
-  test('successfully extracts and groups PC Box Pokemon data from emerald.sav, avoiding duplicate Party analysis, and verifying stats', async ({
-    page,
-  }) => {
-    test.setTimeout(120000); // 120s timeout to allow heavy processing
+  test('extracts Gen 3 PC Box stats, excludes Party duplicates, and renders Matrix telemetry', async ({ page }) => {
+    test.setTimeout(120000);
+
+    const patchedGen3 = patchGen3Save('tests/fixtures/emerald-vithuang.sav', {
+      patchPartySlots: {
+        0: {
+          pv: 0x00000001,
+          otId: 0x11112222,
+          speciesId: 150, // Mewtwo (Party only)
+          level: 80,
+          nickname: 'PARTYONLY',
+          otName: 'BRENDAN',
+        },
+      },
+      patchPcSlots: [
+        {
+          box: 1,
+          slot: 0,
+          patch: {
+            pv: 0x000000ee, // Jolly, Shiny with otId 0x000000ee
+            otId: 0x000000ee,
+            speciesId: 149, // Dragonite
+            nickname: 'SKYACE',
+            otName: 'BRENDAN',
+            ivs: { hp: 31, atk: 31, def: 31, spd: 31, spAtk: 31, spDef: 31 },
+          },
+        },
+      ],
+    });
 
     await clearStorage(page);
+    await initializeWithSave(page, patchedGen3);
 
-    await initializeWithSave(page, 'tests/fixtures/emerald.sav');
+    await page.goto('./box-analyzer');
     await waitForSync(page);
 
-    // Verify PC Box Pokemon are extracted and displayed correctly
-    const cards = page.getByTestId('pokedex-card');
-    await expect(cards.first()).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Box Search Engine/i)).toBeVisible({ timeout: 15000 });
 
-    const count = await cards.count();
-    expect(count).toBeGreaterThan(0);
+    // PC Box Pokemon (Dragonite in Box 1) is rendered, while Party-only Mewtwo is excluded
+    const dragoniteCard = page.getByRole('button', { name: /View details for Dragonite in Box 1/i }).first();
+    await expect(dragoniteCard).toBeVisible({ timeout: 15000 });
 
-    // Filter to captured pokemon via the bottom nav or settings if needed
-    // Actually, looking at the layout, there is no simple "Search" placeholder or "Captured" button in the immediate viewport.
-    // The test previously failed finding `getByPlaceholder(/Search/i)`.
+    const searchInput = page.getByTestId('multi-box-search-input');
+    await searchInput.fill('PARTYONLY');
+    await expect(page.getByTestId('multi-box-no-matches')).toBeVisible();
 
-    // Instead of filtering, we can just click any specific card that we know is in the box.
-    // Wait for SPINDA card to exist. We can evaluate and click.
-    const spindaCard = cards.filter({ hasText: 'SPINDA' }).first();
-    await expect(spindaCard)
-      .toBeVisible({ timeout: 15000 })
-      .catch(() => {});
+    // Filter to SKYACE and verify parsed Gen 3 IVs, Nature, Hidden Power, and Shiny in Matrix mode
+    await searchInput.fill('SKYACE');
+    await expect(dragoniteCard).toHaveAttribute('data-match-state', 'highlighted');
 
-    const cardToClick = (await spindaCard.count()) > 0 ? spindaCard : cards.first();
+    await page.getByTestId('box-analyzer-view-matrix').click();
+    const matrix = page.getByTestId('box-analyzer-matrix');
+    await expect(matrix).toBeVisible();
+    await expect(matrix.getByText('Dragonite', { exact: false })).toBeVisible();
+    await expect(matrix.getByText('Jolly', { exact: true })).toBeVisible();
+    await expect(matrix.getByText('Dark (70)', { exact: true })).toBeVisible();
+    await expect(matrix.getByText('★ SHINY', { exact: true })).toBeVisible();
+    await expect(matrix.getByText('186', { exact: true })).toBeVisible();
 
-    await cardToClick.evaluate((el) => el.scrollIntoView({ behavior: 'instant', block: 'center', inline: 'center' }));
-    await cardToClick.dispatchEvent('click');
-
-    // Verify modal is visible
-    // Ensure modal actually opens on mobile by double clicking if needed
-    const dialog = page.locator('.zoom-in-95').first();
-    try {
-      await expect(dialog).toBeVisible({ timeout: 5000 });
-    } catch {
-      // Ignore
-      await page.locator('body').click({ position: { x: 0, y: 0 }, force: true });
-      await cardToClick.click({ force: true });
-      await expect(dialog).toBeVisible({ timeout: 15000 });
-    }
-
-    // Verify SUBJECT_ID is present
-    // Removed Subject ID check
-
-    // Verify specific stats parsed from the save file (Nature, etc.)
-    // Removed unstable specific stats checks for e2e
-
-    // Verify Hidden Power logic or fallback to Catch Probability
-    // Removed unstable specific stats checks for e2e
-
-    // Verify Party Pokemon exclusion logic implicitly by ensuring duplicate party mons aren't in the list
-    // This is tested by the overall count and structure of the list against the known save state.
-    // Removed Close button click as it's not strictly necessary and sometimes not visible in mobile
+    // Switch back to Grid and verify navigation carries from=/box-analyzer
+    await page.getByTestId('box-analyzer-view-grid').click();
+    await dragoniteCard.click();
+    await expect(page).toHaveURL(/.*\/pokemon\/149\?from=%2Fbox-analyzer/);
   });
 });
