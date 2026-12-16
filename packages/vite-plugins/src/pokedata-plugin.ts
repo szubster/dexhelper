@@ -17,7 +17,6 @@ function readJsonl(filePath: string): any[] {
 export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
   const { sourceDir } = options;
   let cachedData: { finalContent: Buffer; hash: string } | null = null;
-  let resolvedBase = '/';
 
   function generateData() {
     const pokemon = readJsonl(path.join(sourceDir, 'pokemon.jsonl'));
@@ -69,12 +68,6 @@ export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
         },
       };
     },
-    
-    // During development, generate data on startup and watch for changes
-    configResolved(config) {
-      resolvedBase = config.base.endsWith('/') ? config.base : `${config.base}/`;
-      generateData();
-    },
 
     configureServer(server) {
       server.watcher.add(path.resolve(sourceDir, '*.jsonl'));
@@ -89,7 +82,7 @@ export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
       server.middlewares.use((req, res, next) => {
         const url = req.url || '';
         const cleanUrl = url.replace(/\/$/, '');
-        
+
         if (cleanUrl.endsWith('/data/pokedata-core.msgpack')) {
           const data = cachedData || generateData();
           res.setHeader('Content-Type', 'application/msgpack');
@@ -97,7 +90,7 @@ export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
           res.end(data.finalContent);
           return;
         }
-        
+
         if (cleanUrl.endsWith('/data/pokedata.hash')) {
           const data = cachedData || generateData();
           res.setHeader('Content-Type', 'text/plain');
@@ -110,33 +103,10 @@ export function pokedataPlugin(options: PokeDataPluginOptions): Plugin {
       });
     },
 
-
-    transformIndexHtml(_html, ctx) {
-      // Don't inject prefetch in dev since the files are generated on the fly via middleware
-      if (ctx.server) return;
-      return [
-        {
-          tag: 'link',
-          attrs: { rel: 'prefetch', href: `${resolvedBase}data/pokedata-gen1.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
-          injectTo: 'head',
-        },
-        {
-          tag: 'link',
-          attrs: { rel: 'prefetch', href: `${resolvedBase}data/pokedata-gen2.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
-          injectTo: 'head',
-        },
-        {
-          tag: 'link',
-          attrs: { rel: 'prefetch', href: `${resolvedBase}data/pokedata-gen3.msgpack`, as: 'fetch', crossorigin: 'anonymous' },
-          injectTo: 'head',
-        }
-      ];
-    },
-
     // During build, emit the files as assets
     generateBundle() {
       const data = cachedData || generateData();
-      
+
       this.emitFile({
         type: 'asset',
         fileName: 'data/pokedata-core.msgpack',

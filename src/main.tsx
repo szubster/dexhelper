@@ -15,6 +15,7 @@ import './index.css';
 
 import { getMostRecentSave, getPreviousSave, writeSaveState } from './engine/storage/historyDb';
 import { useStore } from './store';
+import { installStaleBuildRecovery } from './utils/staleBuildRecovery';
 
 declare global {
   interface Window {
@@ -33,31 +34,7 @@ if (import.meta.env.MODE === 'development' || import.meta.env.MODE === 'test') {
   window.getPreviousSave = getPreviousSave;
 }
 
-// Self-heal stale PWA installs: if a lazy chunk (e.g. save parsers loaded after picking a save)
-// 404s because a newer deploy removed it, drop the old service worker/caches and reload once.
-const recoverFromStaleBuild = () => {
-  const key = 'dexhelper:preload-reload';
-  if (sessionStorage.getItem(key)) return;
-  sessionStorage.setItem(key, '1');
-  void (async () => {
-    try {
-      const regs = await navigator.serviceWorker?.getRegistrations();
-      await Promise.all((regs ?? []).map((r) => r.unregister()));
-      const names = await caches.keys();
-      await Promise.all(names.map((n) => caches.delete(n)));
-    } finally {
-      window.location.reload();
-    }
-  })();
-};
-window.addEventListener('vite:preloadError', (event) => {
-  event.preventDefault();
-  recoverFromStaleBuild();
-});
-window.addEventListener('unhandledrejection', (event) => {
-  const message = event.reason instanceof Error ? event.reason.message : String(event.reason);
-  if (message.includes('Failed to fetch dynamically imported module')) recoverFromStaleBuild();
-});
+installStaleBuildRecovery();
 
 // Initialize and sync PokeData
 pokeDB.sync().catch(() => console.error('System: sync failed'));

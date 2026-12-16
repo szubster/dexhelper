@@ -7,13 +7,7 @@ import { render } from 'vitest-browser-react';
 import { saveDB } from '../../db/SaveDB';
 import { parseSaveFile } from '../../engine/saveParser/index';
 import { useStore } from '../../store';
-import * as windowUtils from '../../utils/window';
 import { AppLayout } from '../AppLayout';
-
-vi.mock('../../utils/window', () => ({
-  reloadPage: vi.fn<() => void>(),
-  redirectPage: vi.fn<(url: string) => void>(),
-}));
 
 vi.mock('../../engine/saveParser/index', () => ({
   parseSaveFile: vi.fn<typeof parseSaveFile>(),
@@ -25,77 +19,6 @@ vi.mock('../../utils/r2/client', () => ({
     putSave: vi.fn<(id: string, data: Uint8Array) => Promise<void>>(),
   },
 }));
-
-describe('AppLayout chunk error handling', () => {
-  const queryClient = new QueryClient({
-    defaultOptions: { queries: { retry: false } },
-  });
-
-  const rootRoute = createRootRoute({
-    component: () => (
-      <AppLayout>
-        <div>Test Child</div>
-      </AppLayout>
-    ),
-  });
-
-  const router = createRouter({
-    routeTree: rootRoute,
-    history: createMemoryHistory(),
-  });
-
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
-  it('should reload the page when a chunk load error occurs', async () => {
-    await render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-
-    await expect.element(page.getByText('Test Child')).toBeInTheDocument();
-
-    const errorEvent = new window.ErrorEvent('error', {
-      message: 'Failed to fetch dynamically imported module',
-    });
-
-    // Disable console.error during this test to prevent codecov from thinking there's an unhandled error
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    window.dispatchEvent(errorEvent);
-    spy.mockRestore();
-
-    await vi.waitFor(() => {
-      expect(windowUtils.reloadPage).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('should not reload the page for other errors', async () => {
-    await render(
-      <QueryClientProvider client={queryClient}>
-        <RouterProvider router={router} />
-      </QueryClientProvider>,
-    );
-
-    await expect.element(page.getByText('Test Child')).toBeInTheDocument();
-
-    const errorEvent = new window.ErrorEvent('error', {
-      message: 'Some other random error',
-    });
-
-    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
-    window.dispatchEvent(errorEvent);
-    spy.mockRestore();
-
-    await new Promise((r) => setTimeout(r, 50));
-    expect(windowUtils.reloadPage).not.toHaveBeenCalled();
-  });
-});
 
 describe('AppLayout file upload', () => {
   const queryClient = new QueryClient({

@@ -121,10 +121,15 @@ jobs:
           cache: "pnpm"
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+      - name: Build UI Package
+        run: pnpm --filter @dexhelper/ui build
       - name: Build
         run: pnpm build
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       - name: BundleMon
         uses: lironer/bundlemon-action@v1
+        continue-on-error: true
+      - name: BundleMon (UI Package)
+        run: pnpm exec bundlemon --config packages/ui/.bundlemonrc.json
         continue-on-error: true

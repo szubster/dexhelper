@@ -1,24 +1,5 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { preloadFonts } from './font';
-
-vi.mock('@fontsource/outfit/100.css', () => ({}));
-vi.mock('@fontsource/outfit/200.css', () => ({}));
-vi.mock('@fontsource/outfit/300.css', () => ({}));
-vi.mock('@fontsource/outfit/400.css', () => ({}));
-vi.mock('@fontsource/outfit/500.css', () => ({}));
-vi.mock('@fontsource/outfit/600.css', () => ({}));
-vi.mock('@fontsource/outfit/700.css', () => ({}));
-vi.mock('@fontsource/outfit/800.css', () => ({}));
-vi.mock('@fontsource/outfit/900.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/100.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/200.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/300.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/400.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/500.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/600.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/700.css', () => ({}));
-vi.mock('@fontsource/jetbrains-mono/800.css', () => ({}));
-vi.mock('@fontsource/press-start-2p', () => ({}));
 
 describe('preloadFonts', () => {
   let originalFonts: unknown;
@@ -38,7 +19,7 @@ describe('preloadFonts', () => {
     }
   });
 
-  it('should lazy load fonts and wait for document.fonts.ready', async () => {
+  it('should wait for document.fonts.ready', async () => {
     if (typeof document === 'undefined') return;
 
     let resolved = false;

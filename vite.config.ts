@@ -1,62 +1,61 @@
-import { tanstackRouter } from '@tanstack/router-plugin/vite';
-import tailwindcss from '@tailwindcss/vite';
-import react from '@vitejs/plugin-react';
-import path from 'path';
-import { defineConfig } from 'vite';
-import { visualizer } from 'rollup-plugin-visualizer';
-import { codecovVitePlugin } from "@codecov/vite-plugin";
-import { VitePWA } from 'vite-plugin-pwa';
-import { browserslistToTargets } from 'lightningcss';
-import browserslist from 'browserslist';
-
+import path from 'node:path';
+import { codecovVitePlugin } from '@codecov/vite-plugin';
 import { pokedataPlugin } from '@dexhelper/vite-plugins';
+import tailwindcss from '@tailwindcss/vite';
+import { tanstackRouter } from '@tanstack/router-plugin/vite';
+import react from '@vitejs/plugin-react';
+import { visualizer } from 'rollup-plugin-visualizer';
+import { defineConfig, type PluginOption } from 'vite';
+import { VitePWA } from 'vite-plugin-pwa';
 
 export default defineConfig(() => {
   const sourceDir = path.resolve(import.meta.dirname, 'data/db');
-  const target = 'esnext';
   const isCloudflarePages = process.env['CF_PAGES'] === '1' || process.env['CF_PAGES'] === 'true';
+  const isVitest = Boolean(process.env['VITEST']);
+  const codecovToken = process.env['CODECOV_TOKEN'];
 
-  return {
-    base: isCloudflarePages ? '/' : '/dexhelper/',
-    plugins: [
-      pokedataPlugin({ sourceDir }),
-      tanstackRouter({
-        autoCodeSplitting: true,
-      }),
-      react(),
-      tailwindcss(),
+  const plugins: PluginOption[] = [
+    pokedataPlugin({ sourceDir }),
+    tanstackRouter({
+      autoCodeSplitting: true,
+    }),
+    react(),
+    tailwindcss(),
+    !isVitest &&
       VitePWA({
         registerType: 'autoUpdate',
+        // PNGs are already matched by globPatterns below; avoid duplicating manifest icons in precache.
+        includeManifestIcons: false,
         manifest: {
           name: 'DexHelper',
           short_name: 'DexHelper',
-          description: 'A modern Pokedex with AI assistance',
+          description: 'Offline-first Pokédex and save-file assistant for Pokémon Gen 1–3',
           display: 'standalone',
-          background_color: '#18181b',
+          background_color: '#09090b',
           theme_color: '#ef4444',
           icons: [
             {
               src: 'icon-96.png',
               sizes: '96x96',
-              type: 'image/png'
+              type: 'image/png',
             },
             {
               src: 'icon-192.png',
               sizes: '192x192',
-              type: 'image/png'
+              type: 'image/png',
             },
             {
               src: 'icon-512.png',
               sizes: '512x512',
               type: 'image/png',
-              purpose: 'any maskable'
-            }
-          ]
+              purpose: 'any maskable',
+            },
+          ],
         },
         workbox: {
           // index.html is intentionally NOT precached and never served from cache,
           // so a stale shell can't reference assets removed by a newer deploy.
-          globPatterns: ['**/*.{js,css,ico,png,svg,json}'],
+          globPatterns: ['**/*.{js,css,woff2,ico,png,svg}'],
           navigateFallback: null,
           cleanupOutdatedCaches: true,
           skipWaiting: true,
@@ -67,7 +66,8 @@ export default defineConfig(() => {
               handler: 'NetworkOnly',
             },
             {
-              urlPattern: /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/master\/sprites\/pokemon\/.*\.png$/,
+              urlPattern:
+                /^https:\/\/raw\.githubusercontent\.com\/PokeAPI\/sprites\/master\/sprites\/pokemon\/.*\.png$/,
               handler: 'CacheFirst',
               // (CacheFirst falls through to network on cache miss; failures are not cached)
               options: {
@@ -86,65 +86,79 @@ export default defineConfig(() => {
           ],
         },
       }),
-      process.env['ANALYZE'] === 'true' && visualizer({
+    !isVitest &&
+      process.env['ANALYZE'] === 'true' &&
+      visualizer({
         filename: 'stats.html',
         open: false,
         gzipSize: true,
         brotliSize: true,
       }),
-      codecovVitePlugin({
-        enableBundleAnalysis: process.env['CODECOV_TOKEN'] !== undefined,
-        bundleName: "dexhelper",
-        uploadToken: process.env['CODECOV_TOKEN'] ?? '',
-        gitService: "github",
-      }),
-    ].filter(Boolean),
+    !isVitest && codecovToken
+      ? codecovVitePlugin({
+          enableBundleAnalysis: true,
+          bundleName: 'dexhelper',
+          uploadToken: codecovToken,
+          gitService: 'github',
+        })
+      : false,
+  ];
+
+  return {
+    base: isCloudflarePages ? '/' : '/dexhelper/',
+    plugins,
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
-        'clsx': 'cn',
-        'tailwind-merge': 'cn',
-      },
-    },
-    css: {
-      transformer: 'lightningcss' as const,
-      lightningcss: {
-        targets: browserslistToTargets(browserslist('last 1 Chrome version')),
+        // Deduplicate class-variance-authority's clsx dependency onto cn
+        clsx: 'cn',
       },
     },
     build: {
-      target,
       chunkSizeWarningLimit: 1000,
-      cssMinify: 'lightningcss' as const,
-      assetsInlineLimit: 102400, // Inline assets up to 100KB
       sourcemap: process.env['ANALYZE'] === 'true',
       reportCompressedSize: true,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id, { getModuleInfo }) {
-            if (id.includes('packages/ui/')) {
-              const info = getModuleInfo(id);
-              // Heuristic: Consolidate micro-primitives (< 3.5 KB) into a single cacheable chunk
-              // to eliminate micro-chunk request waterfalls and maximize Gzip dictionary efficiency.
-              // Heavier/complex components (>= 3.5 KB) remain dynamic and route-co-located.
-              if ((info?.code?.length ?? 0) < 3500) {
-                return 'ui-primitives';
-              }
-              return undefined;
-            }
-            if (id.includes('node_modules')) {
-              if (id.includes('/react/') || id.includes('/react-dom/') || id.includes('/scheduler/')) {
-                return 'react';
-              }
-              if (id.includes('/@tanstack/')) {
-                if (id.includes('router')) return 'router';
-                if (id.includes('query')) return 'query';
-              }
-              if (id.includes('/msgpackr/')) {
-                return 'msgpackr';
-              }
-            }
-            return undefined;
+          codeSplitting: {
+            includeDependenciesRecursively: false,
+            groups: [
+              {
+                name: 'react',
+                priority: 40,
+                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:react|react-dom|scheduler|use-sync-external-store)[\\/]/,
+              },
+              {
+                name: 'router',
+                priority: 30,
+                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?@tanstack[\\/](?:react-router|router-core|history|store|react-store)[\\/]/,
+              },
+              {
+                name: 'query',
+                priority: 30,
+                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?@tanstack[\\/](?:react-query|query-core)[\\/]/,
+              },
+              {
+                name: 'virtual',
+                priority: 30,
+                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?@tanstack[\\/](?:react-virtual|virtual-core)[\\/]/,
+              },
+              {
+                name: 'msgpackr',
+                priority: 25,
+                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?msgpackr[\\/]/,
+              },
+              {
+                name: 'ui-primitives',
+                priority: 20,
+                test: /(?:packages[\\/]ui[\\/]|node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:cn|class-variance-authority|lucide-react)[\\/])/,
+              },
+              {
+                name: 'vendor',
+                priority: 15,
+                test: /node_modules[\\/](?:\.pnpm[\\/][^\\/]+[\\/]node_modules[\\/])?(?:zustand|idb)[\\/]/,
+              },
+            ],
           },
         },
       },
