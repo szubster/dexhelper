@@ -8,7 +8,6 @@ import { HexStreamDecoration } from './HexStreamDecoration';
 import { HoverScanner } from './HoverScanner';
 import { LcdGrid } from './LcdGrid';
 import { LocationSuggestions } from './LocationSuggestions';
-import { AttributeFilters } from './pc-box/search/AttributeFilters';
 import { TacticalMultiSelectControl } from './TacticalMultiSelectControl';
 import { TacticalPanel } from './TacticalPanel';
 import { TelemetryDecoration } from './TelemetryDecoration';
@@ -223,8 +222,6 @@ export const SearchAndFilters = React.memo(function SearchAndFilters() {
               </div>
             </div>
           </div>
-
-          <AttributeFilters />
         </div>
       </TacticalPanel>
     </div>

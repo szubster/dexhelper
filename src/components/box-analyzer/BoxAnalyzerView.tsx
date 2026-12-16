@@ -1,22 +1,36 @@
+import { TacticalSegmentedControl } from '@dexhelper/ui';
 import { useNavigate } from '@tanstack/react-router';
-import { Database, Network } from 'lucide-react';
-import React, { useMemo } from 'react';
-import { useStore } from '../../store';
+import React, { useMemo, useState } from 'react';
+import { useParsedSaveData } from '../../contexts/EmulatorContext';
+import { useBoxHighlight } from '../../contexts/pc-box/HighlightContext';
+import { buildMatrixRows } from '../../engine/filtering/multiBoxFilter';
+import { BoxAnalyzerMatrix } from '../../features/box-analyzer/components/BoxAnalyzerMatrix';
+import type { MatrixColumn } from '../../features/box-analyzer/types/matrix';
 import type { PokemonListItem } from '../../utils/pokemonQueries';
-import { getTimeCapsuleValidation } from '../../utils/timeCapsule';
-import { StorageCard } from '../StorageGrid';
-import { TacticalBlockHeader } from '../TacticalBlockHeader';
-import { TacticalPanel } from '../TacticalPanel';
-import { MultiBoxSearchInput } from './MultiBoxSearchInput';
+import { type LocationMatchSummary, MultiBoxSearchBar } from '../pc-box/search/MultiBoxSearchBar';
+import { StorageGrid } from '../StorageGrid';
+
+const MATRIX_COLUMNS: MatrixColumn[] = [
+  { key: 'species', label: 'SPECIES', sortable: false },
+  { key: 'location', label: 'BOX', sortable: false },
+  { key: 'level', label: 'LEVEL', sortable: true },
+  { key: 'gender', label: 'GENDER', sortable: true },
+  { key: 'dvs', label: 'DVS/IVS', sortable: false },
+  { key: 'total', label: 'TOTAL/AVG', sortable: true },
+  { key: 'nature', label: 'NATURE', sortable: true },
+  { key: 'hiddenPower', label: 'HIDDEN POWER', sortable: true },
+  { key: 'shiny', label: 'SHINY', sortable: true },
+];
 
 interface BoxAnalyzerViewProps {
   pokemonList?: PokemonListItem[];
 }
 
 export function BoxAnalyzerView({ pokemonList = [] }: BoxAnalyzerViewProps) {
-  const saveData = useStore((s) => s.saveData);
-  const searchTerm = useStore((s) => s.searchTerm);
+  const saveData = useParsedSaveData();
   const navigate = useNavigate();
+  const [viewMode, setViewMode] = useState<'grid' | 'matrix'>('grid');
+  const { isHighlighted, isSearchActive, lookupContext } = useBoxHighlight(pokemonList, saveData?.generation);
 
   const handleNavigate = React.useCallback(
     (id: number) => {
@@ -25,99 +39,89 @@ export function BoxAnalyzerView({ pokemonList = [] }: BoxAnalyzerViewProps) {
     [navigate],
   );
 
-  const deferredSearchTerm = React.useDeferredValue(searchTerm);
-
-  const pokemonNameMap = useMemo(() => {
-    const map = new Map<number, PokemonListItem>();
-    for (const p of pokemonList) {
-      map.set(p.id, p);
+  const { matchedPcPokemon, locationMatches, totalPcCount } = useMemo(() => {
+    if (!saveData) {
+      return { matchedPcPokemon: [], locationMatches: [] as LocationMatchSummary[], totalPcCount: 0 };
     }
-    return map;
-  }, [pokemonList]);
 
-  const filteredBoxPokemon = useMemo(() => {
-    if (!saveData?.pcDetails) return [];
+    const byLoc = new Map<string, { matchCount: number; totalCount: number }>();
+    const matched = [];
+    let total = 0;
 
-    const term = deferredSearchTerm ? deferredSearchTerm.toLowerCase() : '';
+    for (const p of saveData.pcDetails) {
+      const speciesName = lookupContext.speciesNameById.get(p.speciesId);
+      if (!speciesName) continue;
+      total += 1;
 
-    const result = [];
-    for (let i = 0; i < saveData.pcDetails.length; i++) {
-      const p = saveData.pcDetails[i];
-      if (p === undefined) continue;
+      const loc = p.storageLocation || 'PC';
+      const entry = byLoc.get(loc) ?? { matchCount: 0, totalCount: 0 };
+      entry.totalCount += 1;
 
-      const listItem = pokemonNameMap.get(p.speciesId);
-      if (!listItem) continue;
-
-      if (!term) {
-        result.push({ p, listItem, isDimmed: false });
-        continue;
+      if (isHighlighted(p, speciesName)) {
+        entry.matchCount += 1;
+        matched.push(p);
       }
-
-      const nicknameMatch = p.nickname ? p.nickname.toLowerCase().includes(term) : false;
-      const otNameMatch = p.otName ? p.otName.toLowerCase().includes(term) : false;
-      const speciesMatch = listItem.nameLower.includes(term);
-
-      const isDimmed = !(nicknameMatch || otNameMatch || speciesMatch);
-      result.push({ p, listItem, isDimmed });
+      byLoc.set(loc, entry);
     }
 
-    return result;
-  }, [saveData, deferredSearchTerm, pokemonNameMap]);
+    const summaries: LocationMatchSummary[] = Array.from(byLoc.entries()).map(([location, counts]) => ({
+      location,
+      matchCount: counts.matchCount,
+      totalCount: counts.totalCount,
+    }));
+
+    return { matchedPcPokemon: matched, locationMatches: summaries, totalPcCount: total };
+  }, [saveData, lookupContext.speciesNameById, isHighlighted]);
+
+  const matrixRows = useMemo(
+    () => (viewMode === 'matrix' ? buildMatrixRows(matchedPcPokemon, lookupContext) : []),
+    [viewMode, matchedPcPokemon, lookupContext],
+  );
 
   if (!saveData) {
     return null;
   }
 
-  return (
-    <div className="flex h-full flex-col gap-6 pt-4 pb-[env(safe-area-inset-bottom,16px)]">
-      <TacticalPanel className="flex flex-col p-4 sm:p-6" variant="cyan">
-        <div className="flex flex-col gap-6 border-b border-dashed border-cyan-500/30 pb-6">
-          <div className="flex items-center justify-between">
-            <TacticalBlockHeader
-              title="Box Search Engine"
-              trackingLabel="SYS.SEARCH.CORE"
-              icon={<Network size={16} className="text-cyan-400" />}
-              variant="primary"
-            />
-            <div className="flex items-center gap-3 border border-cyan-500/20 bg-black/40 px-3 py-1.5">
-              <Database size={12} className="text-cyan-500" />
-              <span className="font-mono text-[10px] tracking-widest text-cyan-400">
-                MATCHES: {filteredBoxPokemon.filter((x) => !x.isDimmed).length}
-              </span>
-            </div>
-          </div>
-          <MultiBoxSearchInput />
-        </div>
+  const viewSwitcher = (
+    <TacticalSegmentedControl
+      ariaLabel="Box analyzer display mode"
+      selectedValue={viewMode}
+      onValueChange={setViewMode}
+      containerClassName="shrink-0"
+      buttonBaseClassName="px-2.5 py-1 text-[9px]"
+      items={[
+        { id: 'grid', label: 'GRID', testId: 'box-analyzer-view-grid' },
+        { id: 'matrix', label: 'MATRIX', testId: 'box-analyzer-view-matrix' },
+      ]}
+    />
+  );
 
-        <div className="custom-scrollbar mt-6 flex-1 overflow-y-auto pr-2">
-          {filteredBoxPokemon.filter((x) => !x.isDimmed).length === 0 && deferredSearchTerm ? (
-            <div className="flex flex-col items-center justify-center py-20 text-center">
-              <Network size={32} className="mb-4 text-cyan-500/20" />
-              <span className="font-mono text-sm tracking-widest text-cyan-500/60 uppercase">
-                NO TARGETS FOUND IN DB
-              </span>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-              {filteredBoxPokemon.map(({ p, listItem, isDimmed }, idx) => (
-                <StorageCard
-                  // biome-ignore lint/suspicious/noArrayIndexKey: Array index is stable and required for duplicates
-                  key={`${p.storageLocation}-${p.speciesId}-${idx}`}
-                  p={p}
-                  pokemon={{ id: listItem.id, name: listItem.name }}
-                  location={p.storageLocation}
-                  isDimmed={isDimmed}
-                  generation={saveData.generation}
-                  onNavigate={handleNavigate}
-                  timeCapsuleValidation={
-                    saveData.generation === 2 ? getTimeCapsuleValidation(p.speciesId, p.moves) : undefined
-                  }
-                />
-              ))}
-            </div>
-          )}
-        </div>
-      </TacticalPanel>
+  if (viewMode === 'matrix') {
+    return (
+      <div className="flex flex-col pb-[env(safe-area-inset-bottom,16px)]">
+        <MultiBoxSearchBar
+          title="Box Search Engine"
+          trackingLabel="SYS.SEARCH.CORE"
+          generation={saveData.generation}
+          matchedCount={matchedPcPokemon.length}
+          totalCount={totalPcCount}
+          isSearchActive={isSearchActive}
+          locationMatches={locationMatches}
+          headerActions={viewSwitcher}
+        />
+        <BoxAnalyzerMatrix
+          data={matrixRows}
+          columns={MATRIX_COLUMNS}
+          speciesNameById={lookupContext.speciesNameById}
+          onSelectPokemon={handleNavigate}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="pb-[env(safe-area-inset-bottom,16px)]">
+      <StorageGrid pokemonList={pokemonList} mode="analyzer" headerActions={viewSwitcher} />
     </div>
   );
 }

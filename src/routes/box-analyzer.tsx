@@ -3,7 +3,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { Network } from 'lucide-react';
 import { BoxAnalyzerView } from '../components/box-analyzer/BoxAnalyzerView';
 import { EmptyState } from '../components/EmptyState';
-import { useStore } from '../store';
+import { useParsedSaveData } from '../contexts/EmulatorContext';
 import { pokemonListQueryOptions } from '../utils/pokemonQueries';
 
 export const Route = createFileRoute('/box-analyzer')({
@@ -11,7 +11,7 @@ export const Route = createFileRoute('/box-analyzer')({
 });
 
 function BoxAnalyzerPage() {
-  const saveData = useStore((s) => s.saveData);
+  const saveData = useParsedSaveData();
   const { data: pokemonList } = useSuspenseQuery(pokemonListQueryOptions);
 
   if (!saveData) {

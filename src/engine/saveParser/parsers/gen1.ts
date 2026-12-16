@@ -467,6 +467,7 @@ function parseGen1Pokemon(
   isParty: boolean,
   storageLocation: string,
   slot: number,
+  nicknameOffset?: number,
 ): PokemonInstance | null {
   const internalId = view.getUint8(offset);
   const speciesId = INTERNAL_ID_TO_DEX[internalId];
@@ -486,6 +487,9 @@ function parseGen1Pokemon(
   const isShiny = checkShiny(dvs);
   const isShinyCarrier = checkShinyGene(dvs);
   const otName = decodeGen12String(view, otOffset, GEN1_STRING_LENGTH);
+  const decodedNick =
+    nicknameOffset !== undefined ? decodeGen12String(view, nicknameOffset, GEN1_STRING_LENGTH) : undefined;
+  const nickname = decodedNick && decodedNick.length > 0 ? decodedNick : undefined;
 
   return {
     speciesId,
@@ -496,6 +500,7 @@ function parseGen1Pokemon(
     moves,
     dvs,
     otName,
+    nickname,
     storageLocation,
     slot,
     hash: `${speciesId}-${level}-${otName}-${dvs.hp}-${dvs.atk}-${dvs.def}-${dvs.spd}-${dvs.spc}`,
@@ -523,9 +528,18 @@ export function* iterateGen1PartyList(
   shiftedPartyOTOffset: number,
 ): Generator<PokemonInstance> {
   try {
+    const shiftedPartyNicknameOffset = shiftedPartyOTOffset + PARTY_MAX_MONS * PARTY_OT_NAME_LENGTH;
     for (let i = 0; i < partyCount; i++) {
       const offset = shiftedPartyDataOffset + i * PARTY_MON_DATA_LENGTH;
-      const p = parseGen1Pokemon(view, offset, shiftedPartyOTOffset + i * PARTY_OT_NAME_LENGTH, true, 'Party', i + 1);
+      const p = parseGen1Pokemon(
+        view,
+        offset,
+        shiftedPartyOTOffset + i * PARTY_OT_NAME_LENGTH,
+        true,
+        'Party',
+        i + 1,
+        shiftedPartyNicknameOffset + i * GEN1_STRING_LENGTH,
+      );
       if (p) yield p;
     }
   } catch (e) {
@@ -563,6 +577,7 @@ export function* iterateGen1PCBoxes(
     currentBoxCount = view.getUint8(PC_CURRENT_BOX_COUNT_OFFSET + offsetShift);
     const currentBoxDataOffset = PC_CURRENT_BOX_DATA_START_OFFSET + offsetShift + PC_CURRENT_BOX_MONS_HEADER_LENGTH;
     const currentBoxOTOffset = currentBoxDataOffset + PC_MAX_BOX_MONS * PC_CURRENT_BOX_MON_DATA_LENGTH;
+    const currentBoxNicknameOffset = currentBoxOTOffset + PC_MAX_BOX_MONS * PC_BOX_OT_NAME_LENGTH;
 
     for (let i = 0; i < currentBoxCount; i++) {
       const id = view.getUint8(PC_CURRENT_BOX_DATA_START_OFFSET + offsetShift + i);
@@ -576,6 +591,7 @@ export function* iterateGen1PCBoxes(
         false,
         `Box ${currentBoxNum + 1}`,
         i + 1,
+        currentBoxNicknameOffset + i * GEN1_STRING_LENGTH,
       );
       if (p && dex !== undefined) {
         yield { pcDetails: p, speciesId: dex, currentBoxCount };
@@ -589,12 +605,21 @@ export function* iterateGen1PCBoxes(
 
       const boxDataOffset = offset + PC_BOX_DATA_START_OFFSET_FROM_COUNT;
       const boxOTOffset = boxDataOffset + PC_MAX_BOX_MONS * PC_CURRENT_BOX_MON_DATA_LENGTH;
+      const boxNicknameOffset = boxOTOffset + PC_MAX_BOX_MONS * PC_BOX_OT_NAME_LENGTH;
       for (let j = 0; j < count; j++) {
         const id = view.getUint8(offset + PC_BOX_OFFSET_MON_LIST_START + j);
         const dex = INTERNAL_ID_TO_DEX[id];
 
         const pOff = boxDataOffset + j * PC_CURRENT_BOX_MON_DATA_LENGTH;
-        const p = parseGen1Pokemon(view, pOff, boxOTOffset + j * PC_BOX_OT_NAME_LENGTH, false, `Box ${i + 1}`, j + 1);
+        const p = parseGen1Pokemon(
+          view,
+          pOff,
+          boxOTOffset + j * PC_BOX_OT_NAME_LENGTH,
+          false,
+          `Box ${i + 1}`,
+          j + 1,
+          boxNicknameOffset + j * GEN1_STRING_LENGTH,
+        );
         if (p && dex !== undefined) {
           yield { pcDetails: p, speciesId: dex, currentBoxCount };
         }

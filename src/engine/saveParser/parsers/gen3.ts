@@ -330,6 +330,10 @@ export const GEN3_EVENT_FLAGS_OFFSET = 0x02f0;
 export const GEN3_POKEMON_STRUCT_SIZE = 100;
 export const GEN3_POKEMON_PV_OFFSET = 0;
 export const GEN3_POKEMON_OT_ID_OFFSET = 4;
+export const GEN3_POKEMON_NICKNAME_OFFSET = 0x08;
+export const GEN3_POKEMON_NICKNAME_LENGTH = 10;
+export const GEN3_POKEMON_OT_NAME_OFFSET = 0x14;
+export const GEN3_POKEMON_OT_NAME_LENGTH = 7;
 export const GEN3_POKEMON_DATA_OFFSET = 32;
 export const MISC_IVS_OFFSET = 0x04;
 export const GEN3_PARTY_COUNT_OFFSET = 0x0234;
@@ -840,6 +844,23 @@ export function parseGen3PCBuffer(view: DataView): Uint8Array {
  * @param gameVersion - The detected or forced version of the Gen 3 game (used to determine party count offset).
  * @returns An object containing a simple array of species IDs (`party`), detailed data (`partyDetails`), and Spinda pattern data (`gen3Spindas`).
  */
+function unpackGen3IVs(decryptedData: DataView) {
+  const packed = decryptedData.getUint32(DECRYPTED_BLOCK_M_OFFSET + MISC_IVS_OFFSET, true);
+  return {
+    hp: (packed >> IV_SHIFT_HP) & IV_MASK,
+    atk: (packed >> IV_SHIFT_ATK) & IV_MASK,
+    def: (packed >> IV_SHIFT_DEF) & IV_MASK,
+    spd: (packed >> IV_SHIFT_SPD) & IV_MASK,
+    spatk: (packed >> IV_SHIFT_SPATK) & IV_MASK,
+    spdef: (packed >> IV_SHIFT_SPDEF) & IV_MASK,
+  };
+}
+
+function decodeGen3OptionalName(view: DataView, offset: number, maxLength: number): string | undefined {
+  const decoded = decodeGen3String(view, offset, maxLength);
+  return decoded.length > 0 ? decoded : undefined;
+}
+
 export function* iterateGen3Party(view: DataView, section1Offset: number, gameVersion: GameVersion) {
   try {
     const countOffset =
@@ -890,17 +911,29 @@ export function* iterateGen3Party(view: DataView, section1Offset: number, gameVe
       const moves = [move1, move2, move3, move4].filter((m) => m > 0);
 
       const rawPokerus = decryptedData.getUint8(3 * SUBSTRUCTURE_SIZE);
+      const ivs = unpackGen3IVs(decryptedData);
+      const isShiny = calculateGen3Shiny(pv, otId);
+      const hiddenPower = calculateGen3HiddenPower(ivs.hp, ivs.atk, ivs.def, ivs.spd, ivs.spatk, ivs.spdef);
+      const nickname = decodeGen3OptionalName(
+        view,
+        offset + GEN3_POKEMON_NICKNAME_OFFSET,
+        GEN3_POKEMON_NICKNAME_LENGTH,
+      );
+      const otName = decodeGen3OptionalName(view, offset + GEN3_POKEMON_OT_NAME_OFFSET, GEN3_POKEMON_OT_NAME_LENGTH);
 
       const gen3Spinda = speciesId === GEN3_SPINDA_SPECIES_ID ? { pid: pv } : undefined;
 
       const partyDetail: PokemonInstance = {
         speciesId,
         level: view.getUint8(offset + GEN3_PARTY_LEVEL_OFFSET),
-        isShiny: false, // We'll implement shiny calculation separately
+        isShiny,
         item: item > 0 ? item : undefined,
         moves,
         friendship,
         personalityValue: pv,
+        otId: otId & LOWER_16_BIT_MASK,
+        otName,
+        nickname,
         storageLocation: 'Party',
         hash: `${pv}-${otId}`,
         currentHp: view.getUint16(offset + GEN3_PARTY_HP_OFFSET, true),
@@ -912,6 +945,8 @@ export function* iterateGen3Party(view: DataView, section1Offset: number, gameVe
           spatk: view.getUint16(offset + GEN3_PARTY_SPATK_OFFSET, true),
           spdef: view.getUint16(offset + GEN3_PARTY_SPDEF_OFFSET, true),
         },
+        ivs,
+        hiddenPower,
         evs: parseGen3EVs(decryptedData, 2 * SUBSTRUCTURE_SIZE),
         condition: parseGen3ConditionStats(decryptedData, 2 * SUBSTRUCTURE_SIZE),
         ribbons: parseGen3Ribbons(decryptedData, 3 * SUBSTRUCTURE_SIZE + RIBBONS_OFFSET_IN_M),
@@ -979,10 +1014,21 @@ export function* iterateGen3PCBoxes(pcBufferView: DataView) {
         const moves = [move1, move2, move3, move4].filter((m) => m > 0);
 
         const rawPokerus = decryptedData.getUint8(3 * SUBSTRUCTURE_SIZE);
+        const ivs = unpackGen3IVs(decryptedData);
+        const isShiny = calculateGen3Shiny(pv, otId);
+        const hiddenPower = calculateGen3HiddenPower(ivs.hp, ivs.atk, ivs.def, ivs.spd, ivs.spatk, ivs.spdef);
+        const nickname = decodeGen3OptionalName(
+          pcBufferView,
+          offset + GEN3_POKEMON_NICKNAME_OFFSET,
+          GEN3_POKEMON_NICKNAME_LENGTH,
+        );
+        const otName = decodeGen3OptionalName(
+          pcBufferView,
+          offset + GEN3_POKEMON_OT_NAME_OFFSET,
+          GEN3_POKEMON_OT_NAME_LENGTH,
+        );
 
         const gen3Spinda = speciesId === GEN3_SPINDA_SPECIES_ID ? { pid: pv } : undefined;
-
-        const isShiny = false; // We can skip full shiny calculation for PC boxes for now unless requested
 
         const pcDetail: PokemonInstance = {
           hash: `${pv}-${otId}`,
@@ -993,8 +1039,13 @@ export function* iterateGen3PCBoxes(pcBufferView: DataView) {
           moves,
           friendship,
           personalityValue: pv,
+          otId: otId & LOWER_16_BIT_MASK,
+          otName,
+          nickname,
           storageLocation: `Box ${box + 1}`,
           slot,
+          ivs,
+          hiddenPower,
           evs: parseGen3EVs(decryptedData, 2 * SUBSTRUCTURE_SIZE),
           condition: parseGen3ConditionStats(decryptedData, 2 * SUBSTRUCTURE_SIZE),
           ribbons: parseGen3Ribbons(decryptedData, 3 * SUBSTRUCTURE_SIZE + RIBBONS_OFFSET_IN_M),

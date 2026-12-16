@@ -2,6 +2,7 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { AUTH_LOGGED_IN_INDICATOR } from './contexts/AuthContext';
 import { saveDB } from './db/SaveDB';
+import type { MultiBoxAttributeFilters, MultiBoxStatFilters } from './engine/filtering/multiBoxFilter';
 import type { GameVersion as GameVersionType, SaveData } from './engine/saveParser/index';
 import { parseSaveFile } from './engine/saveParser/index';
 import { r2Client } from './utils/r2/client';
@@ -117,12 +118,9 @@ interface AppStore {
   /** Current search query for filtering Pokémon lists. */
   searchTerm: string;
   /** Attribute filters for Multi-Box Search. */
-  attributeFilters: {
-    nature?: string;
-    gender?: string;
-    ability?: string;
-    heldItem?: string;
-  };
+  attributeFilters: MultiBoxAttributeFilters;
+  /** Stat, IV/DV, EV, and status filters for Multi-Box Search. */
+  statFilters: MultiBoxStatFilters;
   /** Currently selected map location for viewing details. */
   selectedLocationId: number | null;
   /** Toggles the global settings modal. */
@@ -137,7 +135,15 @@ interface AppStore {
   /**
    * Updates attribute filters.
    */
-  setAttributeFilters: (filters: { nature?: string; gender?: string; ability?: string; heldItem?: string }) => void;
+  setAttributeFilters: (filters: MultiBoxAttributeFilters) => void;
+  /**
+   * Updates stat/IV/DV/EV filters for Multi-Box Search.
+   */
+  setStatFilters: (filters: MultiBoxStatFilters) => void;
+  /**
+   * Resets all transient Multi-Box search, attribute, and stat filters.
+   */
+  resetMultiBoxFilters: () => void;
   /**
    * Updates the currently selected map location ID.
    * @param id - The ID of the map location, or null to clear the selection.
@@ -363,11 +369,14 @@ export const useStore = create<AppStore>()(
       selectedWildItemIds: [],
       searchTerm: '',
       attributeFilters: {},
+      statFilters: {},
       selectedLocationId: null,
       isSettingsOpen: false,
       isVersionModalOpen: false,
       setSearchTerm: (v) => set({ searchTerm: v }),
       setAttributeFilters: (filters) => set({ attributeFilters: filters }),
+      setStatFilters: (filters) => set({ statFilters: filters }),
+      resetMultiBoxFilters: () => set({ searchTerm: '', attributeFilters: {}, statFilters: {} }),
       setSelectedLocationId: (id) => set({ selectedLocationId: id }),
       setIsSettingsOpen: (v) => set({ isSettingsOpen: v }),
       setIsVersionModalOpen: (v) => set({ isVersionModalOpen: v }),
