@@ -463,6 +463,8 @@ export interface Gen3SaveData extends BaseSaveData {
   gen3SecretBases?: Gen3SecretBase[];
   /** Gen 3 specific: Upcoming event schedule. */
   gen3PokeNews?: Gen3PokeNews[];
+  /** Gen 3 specific: Non-empty TV show slots from SaveBlock1. */
+  gen3TVShows?: Gen3TVShow[];
   /** Gen 3 specific: Inherited Mix Record events. */
   gen3MixRecords?: Gen3MixRecord[];
   /** Gen 3 specific: Active Swarm (Mass Outbreak) data. */
@@ -530,6 +532,10 @@ export function isGen2Save(saveData: SaveData): saveData is Gen2SaveData {
 
 export function isGen3Save(saveData: SaveData): saveData is Gen3SaveData {
   return saveData.generation === 3;
+}
+
+export function isHoennVersion(version: GameVersion): boolean {
+  return version === 'ruby' || version === 'sapphire' || version === 'emerald';
 }
 
 // Removed byte helper as DataView provides getUint8 natively.

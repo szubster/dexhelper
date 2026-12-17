@@ -139,6 +139,24 @@ const HallOfFameDashboard = React.lazy(() =>
   })),
 );
 
+const TimeOverrideControls = React.lazy(() =>
+  import('../components/time/TimeOverrideControls').then((m) => ({
+    default: m.TimeOverrideControls,
+  })),
+);
+
+const Gen3ShoalCaveSection = React.lazy(() =>
+  import('../components/shoal-cave/Gen3ShoalCaveSection').then((m) => ({
+    default: m.Gen3ShoalCaveSection,
+  })),
+);
+
+const Gen3TVSwarmsDashboard = React.lazy(() =>
+  import('../components/dashboard/tv-swarms/Gen3TVSwarmsDashboard').then((m) => ({
+    default: m.Gen3TVSwarmsDashboard,
+  })),
+);
+
 export const Route = createFileRoute('/dashboard')({
   component: DashboardPage,
 });
@@ -153,12 +171,15 @@ function DashboardPage() {
   return (
     <div className="mb-20 flex h-full flex-col gap-6 pt-4 pb-[env(safe-area-inset-bottom,16px)] md:mb-0">
       <LazyLoadWrapper height="h-32">
+        <TimeOverrideControls />
         {saveData.generation === 3 ? (
           <>
             {saveData.hallOfFameRecords && saveData.hallOfFameRecords.length > 0 && (
               <HallOfFameDashboard saveData={saveData} />
             )}
             <RoamerDossier saveData={saveData} />
+            <Gen3ShoalCaveSection saveData={saveData} />
+            <Gen3TVSwarmsDashboard saveData={saveData} />
             <RngCalculatorDashboard />
             <WildItemSelector />
             <ThiefCovetOptimizerPanel saveData={saveData} />

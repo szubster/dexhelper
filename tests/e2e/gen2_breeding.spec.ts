@@ -63,9 +63,10 @@ test.describe('Gen 2 Breeding Dashboard - DV Overlap and Shiny Odds', () => {
     });
     await initializeWithSave(page, saveBytes);
     await page.goto('./dashboard');
-    await expect(page.getByText('MANUAL PAIR EVALUATION').first()).toBeVisible({ timeout: 15000 });
+    const manualPanel = page.locator('.tactical-panel').filter({ hasText: 'MANUAL PAIR EVALUATION' }).first();
+    await expect(manualPanel).toBeVisible({ timeout: 15000 });
 
-    const dropdowns = page.locator('.tactical-select');
+    const dropdowns = manualPanel.locator('.tactical-select');
     await dropdowns.nth(0).selectOption({ index: 1 });
     await dropdowns.nth(1).selectOption({ index: 2 });
 

@@ -121,6 +121,38 @@ describe('saveParser Integration Tests', () => {
       expect(data.party.length).toBeGreaterThan(0);
       expect(data.pcDetails).toBeDefined();
       expect(data.inventory).toBeDefined();
+      if (data.generation !== 3) {
+        throw new Error('Expected Gen 3 save');
+      }
+      expect(data.gen3ShoalItems).toBeUndefined();
+      expect(data.gen3PokeNews).toBeUndefined();
+      expect(data.gen3ActiveSwarm).toBeUndefined();
+    });
+
+    it('should ignore 48-byte trailing emulator RTC footer in emerald_vithuang_rtc.sav (ADR 025)', async () => {
+      const data = await parseSaveFile(getBuffer('saves/gen3/emerald_vithuang_rtc.sav'), 'emerald');
+      expect(data.generation).toBe(3);
+      expect(data.gameVersion).toBe('emerald');
+      if (data.generation !== 3) {
+        throw new Error('Expected Gen 3 save');
+      }
+      // emerald-vithuang has White Flute (0x2b), NOT Shoal Salt (0x2e)
+      expect(data.gen3ShoalItems).toEqual({ shells: 0, salt: 0 });
+      expect(data.gen3TVShows?.length).toBeGreaterThan(0);
+    });
+
+    it('should parse real Ruby PokeNews and TV shows from Section 3 in ruby-vithuang-2.sav', async () => {
+      const data = await parseSaveFile(getBuffer('ruby-vithuang-2.sav'), 'ruby');
+      expect(data.generation).toBe(3);
+      if (data.generation !== 3) {
+        throw new Error('Expected Gen 3 save');
+      }
+      const scheduledNews = (data.gen3PokeNews ?? []).filter((n) => n.kind !== 0 && n.state !== 0);
+      expect(scheduledNews).toEqual([
+        { kind: 2, state: 1, dayCountdown: 3 },
+        { kind: 3, state: 1, dayCountdown: 3 },
+      ]);
+      expect(data.gen3ShoalItems).toEqual({ shells: 0, salt: 0 });
     });
   });
 });
