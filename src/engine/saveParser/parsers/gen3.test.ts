@@ -48,7 +48,11 @@ import {
   FRLG_MOVE_TUTOR_BYTE_3_OFFSET,
   FRLG_MOVE_TUTOR_BYTE_4_OFFSET,
   GEN3_EVENT_FLAGS_OFFSET,
+  ITEM_SHOAL_SALT,
+  ITEM_SHOAL_SHELL,
   OBEDIENCE_FLAG_BIT,
+  POKE_NEWS_SECTION3_OFFSET_EMERALD,
+  POKE_NEWS_SECTION3_OFFSET_RS,
   parseGen3,
   parseGen3ActiveSwarm,
   parseGen3BattleFrontierSymbols,
@@ -71,10 +75,14 @@ import {
   parseGen3RoamerStruct,
   parseGen3RSENPCTrades,
   parseGen3SecretBases,
+  parseGen3ShoalItems,
   parseGen3TMHMs,
   parseGen3TotalBattlePoints,
   parseGen3TrainerId,
   parseGen3VolcanicAsh,
+  TV_SHOWS_SECTION3_OFFSET_EMERALD,
+  TV_SHOWS_SECTION3_OFFSET_RS,
+  TVSHOW_MASS_OUTBREAK,
 } from './gen3';
 
 describe('parseGen3Inventory', () => {
@@ -323,6 +331,12 @@ describe('gen3 parser scaffolding', () => {
     view.setUint16(section2Offset + 4084, 2, true);
     view.setUint32(section2Offset + 4088, 0x08012025, true);
     view.setUint32(section2Offset + 4092, 25, true);
+
+    // Section 3 setup (required for TV Shows & PokeNews extraction)
+    const section3Offset = 0xe000 + 3 * 4096;
+    view.setUint16(section3Offset + 4084, 3, true);
+    view.setUint32(section3Offset + 4088, 0x08012025, true);
+    view.setUint32(section3Offset + 4092, 25, true);
 
     // Write mock berry data at Section 1, offset 0x071c + (0 * 8)
     const baseOffset = section1Offset + 0x169c;
@@ -2386,6 +2400,12 @@ describe('parseGen3 (trainer flags integration)', () => {
     view.setUint32(section2Offset + 4088, 0x08012025, true);
     view.setUint32(section2Offset + 4092, 25, true);
 
+    // Section 3 setup (required for TV Shows & PokeNews extraction)
+    const section3Offset = 0xe000 + 3 * 4096;
+    view.setUint16(section3Offset + 4084, 3, true);
+    view.setUint32(section3Offset + 4088, 0x08012025, true);
+    view.setUint32(section3Offset + 4092, 25, true);
+
     const saveData = parseGen3(view);
     expect(saveData.gen3TrainerCard).toBeDefined();
     expect(saveData.gen3TrainerCard).toEqual({
@@ -2418,6 +2438,12 @@ describe('parseGen3 (trainer flags integration)', () => {
     view.setUint16(section2Offset + 4084, 2, true);
     view.setUint32(section2Offset + 4088, 0x08012025, true);
     view.setUint32(section2Offset + 4092, 25, true);
+
+    // Section 3 setup (required for TV Shows & PokeNews extraction)
+    const section3Offset = 0xe000 + 3 * 4096;
+    view.setUint16(section3Offset + 4084, 3, true);
+    view.setUint32(section3Offset + 4088, 0x08012025, true);
+    view.setUint32(section3Offset + 4092, 25, true);
 
     // Mock Battle Frontier Flags
     view.setUint8(section1Offset + 0x1388, (1 << 5) | (1 << 7));
@@ -2592,5 +2618,114 @@ describe('Gen 3 Ribbon and Obedience Constants', () => {
     expect(RIBBON_CUTE_SHIFT).toBe(6);
     expect(RIBBON_SMART_SHIFT).toBe(9);
     expect(RIBBON_TOUGH_SHIFT).toBe(12);
+  });
+});
+
+describe('parseGen3ShoalItems', () => {
+  it('reads canonical Shoal IDs (0x02e/0x02f), ignores White Flute/Berry Juice, sums stacks, and guards bounds', () => {
+    expect([ITEM_SHOAL_SALT, ITEM_SHOAL_SHELL]).toEqual([0x02e, 0x02f]);
+
+    const view = new DataView(new ArrayBuffer(0x1000));
+    const mask = 0x5678;
+    const entries: [number, number][] = [
+      [0x02b, 3], // White Flute (must be ignored)
+      [0x02c, 2], // Berry Juice (must be ignored)
+      [ITEM_SHOAL_SALT, 4],
+      [ITEM_SHOAL_SHELL, 2],
+      [ITEM_SHOAL_SHELL, 3],
+    ];
+    entries.forEach(([id, qty], i) => {
+      view.setUint16(0x0560 + i * 4, id, true);
+      view.setUint16(0x0560 + i * 4 + 2, qty ^ mask, true);
+    });
+
+    expect(parseGen3ShoalItems(view, 0, 'emerald', 0x12345678)).toEqual({ shells: 5, salt: 4 });
+    expect(() => parseGen3ShoalItems(new DataView(new ArrayBuffer(16)), 0, 'emerald', 0)).toThrowError(
+      'The save file is corrupted or incomplete.',
+    );
+  });
+});
+
+describe('parseGen3 Section 3 TV Shows, Active Swarm & PokeNews (rotated sectors & version shifts)', () => {
+  const createRotatedSave = (version: 'emerald' | 'ruby' | 'firered') => {
+    const view = new DataView(new ArrayBuffer(131072));
+    // Place Section 3 BEFORE Section 1 to verify Section 3 addressing (not section1Offset + sb1Offset)
+    const sec3 = 0x0000;
+    const sec0 = 0x1000;
+    for (const [secId, offset] of [
+      [3, sec3],
+      [0, sec0],
+      [2, 0x2000],
+      [1, 0x5000],
+    ] as const) {
+      view.setUint16(offset + 4084, secId, true);
+      view.setUint32(offset + 4088, 0x08012025, true);
+      view.setUint32(offset + 4092, 50, true);
+    }
+    view.setUint32(sec0 + 0x00ac, version === 'emerald' ? 0x0000abcd : version === 'firered' ? 1 : 0, true);
+    return { view, sec3 };
+  };
+
+  it('extracts Emerald TV shows, active swarm, mix records, and PokeNews from rotated Section 3', () => {
+    const { view, sec3 } = createRotatedSave('emerald');
+    const tvBase = sec3 + TV_SHOWS_SECTION3_OFFSET_EMERALD;
+    const pnBase = sec3 + POKE_NEWS_SECTION3_OFFSET_EMERALD;
+
+    view.setUint8(tvBase, TVSHOW_MASS_OUTBREAK);
+    view.setUint8(tvBase + 0x01, 1);
+    view.setUint16(tvBase + 0x04, 117, true);
+    view.setUint16(tvBase + 0x0c, 273, true);
+    view.setUint8(tvBase + 0x10, 17);
+    view.setUint8(tvBase + 0x13, 50);
+    view.setUint8(tvBase + 0x14, 3);
+    view.setUint16(tvBase + 0x16, 2, true);
+
+    view.setUint8(tvBase + 36, 22);
+    view.setUint8(tvBase + 37, 1);
+
+    view.setUint8(pnBase, 3);
+    view.setUint8(pnBase + 1, 1);
+    view.setUint16(pnBase + 2, 2, true);
+
+    const save = parseGen3(view, 'emerald');
+    expect(save.gen3ActiveSwarm).toEqual({
+      speciesId: 273,
+      mapId: 17,
+      mapGroup: 0,
+      daysRemaining: 2,
+      moves: [117, 0, 0, 0],
+      probability: 50,
+      level: 3,
+      language: 0,
+    });
+    expect(save.gen3MixRecords?.map((r) => r.kind)).toEqual([22]);
+    expect(save.gen3TVShows).toHaveLength(2);
+    expect(save.gen3PokeNews?.[0]).toEqual({ kind: 3, state: 1, dayCountdown: 2 });
+  });
+
+  it('extracts Ruby/Sapphire Section 3 offsets (-0x94 shift) and omits Hoenn fields for FRLG', () => {
+    const { view, sec3 } = createRotatedSave('ruby');
+    const tvBase = sec3 + TV_SHOWS_SECTION3_OFFSET_RS;
+    const pnBase = sec3 + POKE_NEWS_SECTION3_OFFSET_RS;
+
+    view.setUint8(tvBase, TVSHOW_MASS_OUTBREAK);
+    view.setUint8(tvBase + 1, 1);
+    view.setUint16(tvBase + 0x0c, 283, true);
+    view.setUint8(tvBase + 0x10, 17);
+    view.setUint8(pnBase, 2);
+    view.setUint8(pnBase + 1, 2);
+
+    const rubySave = parseGen3(view, 'ruby');
+    expect(rubySave.gen3ActiveSwarm?.speciesId).toBe(283);
+    expect(rubySave.gen3PokeNews?.[0]).toEqual({ kind: 2, state: 2, dayCountdown: 0 });
+
+    const frSave = parseGen3(createRotatedSave('firered').view, 'firered');
+    expect([
+      frSave.gen3ShoalItems,
+      frSave.gen3PokeNews,
+      frSave.gen3TVShows,
+      frSave.gen3MixRecords,
+      frSave.gen3ActiveSwarm,
+    ]).toEqual([undefined, undefined, undefined, undefined, undefined]);
   });
 });

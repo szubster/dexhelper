@@ -117,7 +117,7 @@ import {
   FLAG_RECEIVED_TM_TORMENT,
   FLAG_RECEIVED_TM_WATER_PULSE,
 } from '../gen3/tmFlags/constants';
-import { parsePokerus, type SpindaSpotCoordinate } from './common';
+import { isHoennVersion, parsePokerus, type SpindaSpotCoordinate } from './common';
 
 /**
  * @module gen3Parser
@@ -198,7 +198,9 @@ import type {
   Gen3ActiveSwarm,
   Gen3BattleFrontierSymbols,
   Gen3BattleFrontierWinStreaks,
+  Gen3MixRecord,
   Gen3MoveTutors,
+  Gen3PokeNews,
   Gen3Ribbons,
   Gen3RoamerData,
   Gen3SaveData,
@@ -263,7 +265,13 @@ export const EV_SPD_OFFSET = 0x03;
 export const EV_SPATK_OFFSET = 0x04;
 export const EV_SPDEF_OFFSET = 0x05;
 
+export const GEN3_SECTION_DATA_SIZE = 0x0f80;
+export const GEN3_SECTION3_SAVEBLOCK1_BASE = GEN3_SECTION_DATA_SIZE * 2;
+
 export const TV_SHOWS_OFFSET = 0x27cc;
+export const TV_SHOWS_OFFSET_RS = 0x2738;
+export const TV_SHOWS_SECTION3_OFFSET_EMERALD = TV_SHOWS_OFFSET - GEN3_SECTION3_SAVEBLOCK1_BASE;
+export const TV_SHOWS_SECTION3_OFFSET_RS = TV_SHOWS_OFFSET_RS - GEN3_SECTION3_SAVEBLOCK1_BASE;
 export const TV_SHOWS_COUNT = 25;
 export const TVSHOW_STRUCT_SIZE = 36;
 export const TV_SHOW_KIND_OFFSET = 0x00;
@@ -288,6 +296,9 @@ export const OUTBREAK_DAYS_BEFORE_OFFSET = 0x16;
 export const OUTBREAK_LANGUAGE_OFFSET = 0x18;
 
 export const POKE_NEWS_OFFSET = 0x2b50;
+export const POKE_NEWS_OFFSET_RS = 0x2abc;
+export const POKE_NEWS_SECTION3_OFFSET_EMERALD = POKE_NEWS_OFFSET - GEN3_SECTION3_SAVEBLOCK1_BASE;
+export const POKE_NEWS_SECTION3_OFFSET_RS = POKE_NEWS_OFFSET_RS - GEN3_SECTION3_SAVEBLOCK1_BASE;
 export const POKE_NEWS_COUNT = 16;
 export const POKE_NEWS_SIZE = 4;
 export const POKE_NEWS_KIND_OFFSET = 0x00;
@@ -314,8 +325,8 @@ export const ITEMS_POCKET_SIZE_RS = 80;
 export const ITEMS_POCKET_SIZE_EMERALD = 120;
 export const ITEMS_POCKET_SIZE_FRLG = 168;
 
-export const ITEM_SHOAL_SALT = 0x02b;
-export const ITEM_SHOAL_SHELL = 0x02c;
+export const ITEM_SHOAL_SALT = 0x02e;
+export const ITEM_SHOAL_SHELL = 0x02f;
 
 export const ITEM_INDEX_OFFSET = 0x00;
 export const ITEM_QUANTITY_OFFSET = 0x02;
@@ -1841,10 +1852,25 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
     const gen3SecretBases = parseGen3SecretBases(view, section1Offset, gameVersion);
     const gen3StaticEncounters = extractGen3StaticEncounterFlags(view, gameVersion, section1Offset);
 
+    const isHoenn = isHoennVersion(gameVersion);
+
     const gen3Pokeblocks = parseGen3Pokeblocks(view, section1Offset, gameVersion);
-    const gen3PokeNews = parseGen3PokeNews(view, section1Offset);
-    const gen3MixRecords = parseGen3MixRecords(view, section1Offset + TV_SHOWS_OFFSET);
-    const gen3ActiveSwarm = parseGen3ActiveSwarm(view, section1Offset + TV_SHOWS_OFFSET);
+    let gen3PokeNews: Gen3PokeNews[] | undefined;
+    let gen3TVShows: Gen3TVShow[] | undefined;
+    let gen3MixRecords: Gen3MixRecord[] | undefined;
+    let gen3ActiveSwarm: Gen3ActiveSwarm | undefined;
+
+    if (isHoenn && section3Offset !== -1) {
+      const tvShowsOffset =
+        section3Offset + (gameVersion === 'emerald' ? TV_SHOWS_SECTION3_OFFSET_EMERALD : TV_SHOWS_SECTION3_OFFSET_RS);
+      const pokeNewsRelativeOffset =
+        gameVersion === 'emerald' ? POKE_NEWS_SECTION3_OFFSET_EMERALD : POKE_NEWS_SECTION3_OFFSET_RS;
+
+      gen3PokeNews = parseGen3PokeNews(view, section3Offset, pokeNewsRelativeOffset);
+      gen3TVShows = parseGen3TVBlock(view, tvShowsOffset).filter((show) => show.kind !== 0);
+      gen3MixRecords = parseGen3MixRecords(view, tvShowsOffset);
+      gen3ActiveSwarm = parseGen3ActiveSwarm(view, tvShowsOffset);
+    }
     const gen3VolcanicAsh = parseGen3VolcanicAsh(view, section1Offset, gameVersion);
     let gen3WeatherAnomaly: import('../gen3/weatherAnomaly/types').Gen3WeatherAnomaly | undefined;
     try {
@@ -1994,7 +2020,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
 
     const { trainerId, secretId } = parseGen3TrainerId(view, section0Offset);
     const securityKey = parseGen3SecurityKey(view, section0Offset, gameVersion);
-    const gen3ShoalItems = parseGen3ShoalItems(view, section1Offset, gameVersion, securityKey);
+    const gen3ShoalItems = isHoenn ? parseGen3ShoalItems(view, section1Offset, gameVersion, securityKey) : undefined;
     const gen3TMHMs = parseGen3TMHMs(view, section1Offset, gameVersion, securityKey);
     const gen3Berries = parseGen3BerryPouch(view, section1Offset, gameVersion, securityKey);
     const inventory = parseGen3Inventory(view, section1Offset, gameVersion, securityKey);
@@ -2139,13 +2165,14 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       gen3SecretBases,
       hiddenItemFlags,
       mirageIslandValue,
-      gen3PokeNews,
-      gen3MixRecords,
+      ...(gen3PokeNews !== undefined ? { gen3PokeNews } : {}),
+      ...(gen3TVShows !== undefined ? { gen3TVShows } : {}),
+      ...(gen3MixRecords !== undefined ? { gen3MixRecords } : {}),
       ...(gen3ActiveSwarm !== undefined ? { gen3ActiveSwarm } : {}),
       roamingLegendaries,
       gen3VolcanicAsh,
       gen3EventItems,
-      gen3ShoalItems,
+      ...(gen3ShoalItems !== undefined ? { gen3ShoalItems } : {}),
       gen3TMHMs,
       gen3TMEventFlags,
       ...(gen3Pokeblocks ? { gen3Pokeblocks } : {}),
@@ -2322,8 +2349,12 @@ export function parseGen3Ribbons(view: DataView, offset: number): Gen3Ribbons {
  * @returns An array of news events.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
  */
-export function parseGen3PokeNews(view: DataView, saveBlock1Offset: number) {
-  const offset = saveBlock1Offset + POKE_NEWS_OFFSET;
+export function parseGen3PokeNews(
+  view: DataView,
+  baseOffset: number,
+  relativeOffset: number = POKE_NEWS_OFFSET,
+): Gen3PokeNews[] {
+  const offset = baseOffset + relativeOffset;
   try {
     const news = [];
     for (let i = 0; i < POKE_NEWS_COUNT; i++) {
@@ -2551,9 +2582,9 @@ export function parseGen3ShoalItems(
       const quantity = maskedQuantity ^ mask;
 
       if (itemId === ITEM_SHOAL_SHELL) {
-        shoalItems.shells = quantity;
+        shoalItems.shells += quantity;
       } else if (itemId === ITEM_SHOAL_SALT) {
-        shoalItems.salt = quantity;
+        shoalItems.salt += quantity;
       }
     }
 
