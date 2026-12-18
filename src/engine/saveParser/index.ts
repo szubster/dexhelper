@@ -27,6 +27,11 @@ const GEN2_CHECKSUM_DATA_END = 0x2d0c;
  */
 const GEN2_CHECKSUM_OFFSET = 0x2d0d;
 
+/**
+ * Minimum byte length for a Generation 3 GBA Flash save file (64 KB single-bank / 128 KB dual-bank).
+ */
+const GEN3_MIN_SAVE_SIZE = 0x10000;
+
 export type {
   GameVersion,
   PokemonInstance,
@@ -65,6 +70,14 @@ export async function parseSaveFile(buffer: ArrayBufferLike, forcedVersion?: Gam
   }
 
   try {
+    // Gen 3 saves (>= 64 KB Flash) carry 32-bit sector signatures (0x08012025) across 4 KB sectors.
+    // Check Gen 3 before Gen 1/2 checksums and party heuristics so Gen 3 payload bytes at
+    // 0x2F2C / 0x2865 / 0x288A (or coincidental checksum matches) cannot hijack detection.
+    if (buffer.byteLength >= GEN3_MIN_SAVE_SIZE && isGen3Save(view)) {
+      const { parseGen3 } = await import('./parsers/gen3');
+      return parseGen3(view, forcedVersion);
+    }
+
     // Gen 1 Checksum
     // Gen 1 calculates its checksum by iterating over the main save data block (0x2598 to 0x3522),
     // subtracting each byte's value from an initial value of 255 (0xFF).
@@ -113,11 +126,6 @@ export async function parseSaveFile(buffer: ArrayBufferLike, forcedVersion?: Gam
       } else if (isGen2Save(view, false)) {
         const { parseGen2 } = await import('./parsers/gen2');
         return parseGen2(view, false);
-      } else if (isGen3Save(view)) {
-        // Note: Gen 3 uses a complex A/B flash bank system with multiple checksums per sector,
-        // so its initial detection heavily relies on this structural fallback path rather than a single contiguous block checksum.
-        const { parseGen3 } = await import('./parsers/gen3');
-        return parseGen3(view, forcedVersion);
       }
       throw new Error(
         'Could not detect a valid Pokémon Red/Blue/Yellow or Gold/Silver/Crystal save file. Please ensure you are uploading a .sav file from a Gen 1 or Gen 2 game.',

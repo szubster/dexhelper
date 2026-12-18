@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseSaveFile } from '../../../src/engine/saveParser/index';
+import { recalculateGen3Checksums } from '../../helpers/savPatcher';
 
 describe('saveParser Integration Tests', () => {
   const getBuffer = (filename: string) => {
@@ -153,6 +154,32 @@ describe('saveParser Integration Tests', () => {
         { kind: 3, state: 1, dayCountdown: 3 },
       ]);
       expect(data.gen3ShoalItems).toEqual({ shells: 0, salt: 0 });
+    });
+
+    it('should still detect real emerald.sav as Gen 3 when payload mimics Gen 1/2 party markers and Gen 1 checksum', async () => {
+      const bytes = new Uint8Array(getBuffer('emerald.sav'));
+
+      // Mimic empty-party Gen 1 (0x2f2c) and Gen 2 (0x2865 / 0x288a) structural signatures in Sector 2 payload
+      bytes[0x2f2c] = 0x00;
+      bytes[0x2f2d] = 0xff;
+      bytes[0x2865] = 0x00;
+      bytes[0x2866] = 0xff;
+      bytes[0x288a] = 0x00;
+      bytes[0x288b] = 0xff;
+
+      // Also simulate an accidental 8-bit Gen 1 checksum match at 0x3523
+      let gen1Sum = 255;
+      for (let i = 0x2598; i <= 0x3522; i++) {
+        gen1Sum -= bytes[i] as number;
+      }
+      bytes[0x3523] = gen1Sum & 0xff;
+
+      recalculateGen3Checksums(bytes);
+
+      const data = await parseSaveFile(bytes.buffer);
+      expect(data.generation).toBe(3);
+      expect(data.gameVersion).toBe('emerald');
+      expect(data.trainerName.length).toBeGreaterThan(0);
     });
   });
 });

@@ -258,4 +258,45 @@ describe('saveParser - Error Handling and Fallbacks', () => {
     // Should call parseGen3, which throws 'The save file is corrupted or incomplete.'
     await expect(() => parseSaveFile(gen3Buffer.buffer)).rejects.toThrow('The save file is corrupted or incomplete.');
   });
+
+  it('should detect Gen 3 before Gen 1/Gen 2 structural signatures on >=64KB saves', async () => {
+    const gen3Buffer = new Uint8Array(0x20000);
+    // Satisfy all three Gen 1 / Gen 2 structural signatures in payload bytes
+    gen3Buffer[0x2f2c] = 0x00;
+    gen3Buffer[0x2f2d] = 0xff;
+    gen3Buffer[0x2865] = 0x00;
+    gen3Buffer[0x2866] = 0xff;
+    gen3Buffer[0x288a] = 0x00;
+    gen3Buffer[0x288b] = 0xff;
+
+    const view = new DataView(gen3Buffer.buffer);
+    view.setUint32(0x0ff8, 0x08012025, true);
+
+    // Must route to parseGen3 (not parseGen1/parseGen2), which rejects empty sectors
+    await expect(() => parseSaveFile(gen3Buffer.buffer)).rejects.toThrow('The save file is corrupted or incomplete.');
+  });
+
+  it('should detect Gen 3 even if an accidental Gen 1 or Gen 2 checksum matches', async () => {
+    const gen3Buffer = new Uint8Array(0x20000);
+    gen3Buffer[0x2f2c] = 0x00;
+    gen3Buffer[0x2f2d] = 0xff;
+
+    // Force an accidental Gen 1 checksum match at 0x3523
+    let gen1Sum = 255;
+    for (let i = GEN1_CHECKSUM_DATA_START; i <= 0x3522; i++) {
+      gen1Sum -= gen3Buffer[i] as number;
+    }
+    gen3Buffer[0x3523] = gen1Sum & 0xff;
+
+    // Force an accidental Gen 2 checksum match at 0x2d0d
+    let gen2Sum = 0;
+    for (let i = GEN2_CHECKSUM_DATA_START; i <= GEN2_CHECKSUM_DATA_END; i++) {
+      gen2Sum += gen3Buffer[i] as number;
+    }
+    const view = new DataView(gen3Buffer.buffer);
+    view.setUint16(GEN2_CHECKSUM_OFFSET, gen2Sum & 0xffff, true);
+    view.setUint32(0x0ff8, 0x08012025, true);
+
+    await expect(() => parseSaveFile(gen3Buffer.buffer)).rejects.toThrow('The save file is corrupted or incomplete.');
+  });
 });
