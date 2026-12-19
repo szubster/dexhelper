@@ -26,4 +26,39 @@ describe('SyncGeneratorPaginator', () => {
     result = iterator.next();
     expect(result.done).toBe(true);
   });
+
+  it('should handle an empty generator', () => {
+    function* emptyGen() {
+      // no-op
+    }
+
+    const paginator = new SyncGeneratorPaginator(emptyGen);
+    const iterator = paginator.paginate({ pageSize: 2 });
+
+    expect(iterator.next().done).toBe(true);
+  });
+
+  it('should paginate a generator yielding objects', () => {
+    function* objectGen() {
+      yield { id: 1, name: 'Bulbasaur' };
+      yield { id: 2, name: 'Ivysaur' };
+      yield { id: 3, name: 'Venusaur' };
+    }
+
+    const paginator = new SyncGeneratorPaginator(objectGen);
+    const iterator = paginator.paginate({ pageSize: 2 });
+
+    expect(iterator.next().value).toEqual({
+      items: [
+        { id: 1, name: 'Bulbasaur' },
+        { id: 2, name: 'Ivysaur' },
+      ],
+      hasMore: true,
+    });
+
+    expect(iterator.next().value).toEqual({
+      items: [{ id: 3, name: 'Venusaur' }],
+      hasMore: false,
+    });
+  });
 });

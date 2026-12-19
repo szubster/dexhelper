@@ -31,6 +31,18 @@ describe('SyncProgress', () => {
     await expect.element(page.getByTestId('sync-progress-overlay')).not.toBeInTheDocument();
   });
 
+  it('renders nothing on mount when PokeDB is already synced', async () => {
+    vi.mocked(pokeDB.getStatus).mockResolvedValueOnce({
+      isComplete: true,
+      isSyncing: false,
+    });
+
+    await render(<SyncProgress />);
+    await sleep(100);
+
+    await expect.element(page.getByTestId('sync-progress-overlay')).not.toBeInTheDocument();
+  });
+
   it('renders the syncing state when syncing is true', async () => {
     vi.mocked(pokeDB.getStatus).mockResolvedValueOnce({
       isComplete: false,

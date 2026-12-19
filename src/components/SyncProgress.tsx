@@ -36,13 +36,20 @@ export function SyncProgress() {
   const [shouldRender, setShouldRender] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
+    let hideTimeoutId: ReturnType<typeof setTimeout> | undefined;
+
+    const prefersReducedMotion = () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     pokeDB
       .getStatus()
       .then((status) => {
+        if (!isMounted) return;
         if (status.isComplete) {
           setIsComplete(true);
-          setShouldRender(true);
-          setTimeout(() => setShouldRender(false), 800);
         } else if (status.isSyncing) {
           setShouldRender(true);
         }
@@ -55,16 +62,29 @@ export function SyncProgress() {
 
       const { current, total, stage } = event.detail;
       setProgress({ current, total, stage });
-      setShouldRender(true);
 
       if (current === total) {
         setIsComplete(true);
-        setTimeout(() => setShouldRender(false), 500);
+        if (prefersReducedMotion()) {
+          setShouldRender(false);
+        } else {
+          setShouldRender(true);
+          clearTimeout(hideTimeoutId);
+          hideTimeoutId = setTimeout(() => {
+            if (isMounted) setShouldRender(false);
+          }, 500);
+        }
+      } else {
+        setShouldRender(true);
       }
     };
 
     window.addEventListener('pokedata-sync-progress', handleProgress);
-    return () => window.removeEventListener('pokedata-sync-progress', handleProgress);
+    return () => {
+      isMounted = false;
+      clearTimeout(hideTimeoutId);
+      window.removeEventListener('pokedata-sync-progress', handleProgress);
+    };
   }, []);
 
   if (!shouldRender) return null;

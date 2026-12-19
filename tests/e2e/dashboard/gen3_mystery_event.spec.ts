@@ -3,11 +3,7 @@ import { initializeWithSave } from '../test-utils';
 
 test.describe('Gen 3 Mystery Event Tracker Dashboard', () => {
   test.beforeEach(async ({ page }) => {
-    // We don't have a specific e-reader save fixture guaranteed to exist,
-    // but initializing with emerald should show the dashboard
-    await initializeWithSave(page, 'tests/fixtures/Pokemon - Emerald Version (USA, Europe).sav');
-    // Upload standard gen3 save to ensure we hit the Gen3 Dashboard route
-    await page.waitForSelector('text=MYSTERY EVENT TRACKER', { timeout: 10000 }).catch(() => null);
+    await initializeWithSave(page, 'tests/fixtures/emerald.sav', './dashboard');
   });
 
   test('displays missing state correctly for unfulfilled save data', async ({ page }) => {
