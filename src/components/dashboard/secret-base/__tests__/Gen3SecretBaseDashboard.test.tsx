@@ -38,9 +38,9 @@ describe('Gen3SecretBaseDashboard', () => {
     await expect.element(page.getByText('May')).toBeInTheDocument();
 
     const availableElements = page.getByText('[ BATTLE AVAILABLE ]').elements();
-    await expect.poll(() => availableElements.length).toBe(2);
+    await expect.poll(() => availableElements.length).toBe(3);
 
     const battledElements = page.getByText('[ ALREADY BATTLED ]').elements();
-    await expect.poll(() => battledElements.length).toBe(2);
+    await expect.poll(() => battledElements.length).toBe(1);
   });
 });

@@ -48,11 +48,13 @@ import {
   FRLG_MOVE_TUTOR_BYTE_3_OFFSET,
   FRLG_MOVE_TUTOR_BYTE_4_OFFSET,
   GEN3_EVENT_FLAGS_OFFSET,
+  GEN3_SAVE_BLOCK_1_BUFFER_SIZE,
+  GEN3_SECTION_DATA_SIZE,
   ITEM_SHOAL_SALT,
   ITEM_SHOAL_SHELL,
   OBEDIENCE_FLAG_BIT,
-  POKE_NEWS_SECTION3_OFFSET_EMERALD,
-  POKE_NEWS_SECTION3_OFFSET_RS,
+  POKE_NEWS_OFFSET,
+  POKE_NEWS_OFFSET_RS,
   parseGen3,
   parseGen3ActiveSwarm,
   parseGen3BattleFrontierSymbols,
@@ -74,16 +76,29 @@ import {
   parseGen3Roamer,
   parseGen3RoamerStruct,
   parseGen3RSENPCTrades,
+  parseGen3SaveBlock1Buffer,
   parseGen3SecretBases,
   parseGen3ShoalItems,
   parseGen3TMHMs,
   parseGen3TotalBattlePoints,
   parseGen3TrainerId,
   parseGen3VolcanicAsh,
-  TV_SHOWS_SECTION3_OFFSET_EMERALD,
-  TV_SHOWS_SECTION3_OFFSET_RS,
+  TV_SHOWS_OFFSET,
+  TV_SHOWS_OFFSET_RS,
   TVSHOW_MASS_OUTBREAK,
 } from './gen3';
+
+function writeMockSection(view: DataView, offset: number, sectionId: number, saveIndex = 25) {
+  view.setUint16(offset + 4084, sectionId, true);
+  view.setUint32(offset + 4088, 0x08012025, true);
+  view.setUint32(offset + 4092, saveIndex, true);
+}
+
+function initMockSections(view: DataView, bankBase = 0xe000, saveIndex = 25, maxSectionId = 4) {
+  for (let id = 0; id <= maxSectionId; id++) {
+    writeMockSection(view, bankBase + id * 4096, id, saveIndex);
+  }
+}
 
 describe('parseGen3Inventory', () => {
   it('should parse main item pocket with security key unmasking', () => {
@@ -242,23 +257,9 @@ describe('gen3 parser scaffolding', () => {
     view.setUint32(0x2000 + 4088, 0x08012025, true); // Signature
     view.setUint32(0x2000 + 4092, 10, true); // Save Index 10
 
-    // Block B (offset 0xE000) Setup - Section 2 with a higher save index
-    const blockBSection2Offset = 0xe000 + 2 * 4096; // using index 2 for section 2 offset (it can be anywhere, but let's place it at index 2)
-    view.setUint16(blockBSection2Offset + 4084, 2, true); // Section ID 2
-    view.setUint32(blockBSection2Offset + 4088, 0x08012025, true); // Signature
-    view.setUint32(blockBSection2Offset + 4092, 25, true); // Save Index 25
-
-    // Block B (offset 0xE000) Setup - Section 1 with a higher save index
-    const blockBSection1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(blockBSection1Offset + 4084, 1, true); // Section ID 1
-    view.setUint32(blockBSection1Offset + 4088, 0x08012025, true); // Signature
-    view.setUint32(blockBSection1Offset + 4092, 25, true); // Save Index 25
-
-    // Block B (offset 0xE000) Setup - Section 0 with a higher save index
-    const blockBSection0Offset = 0xe000;
-    view.setUint16(blockBSection0Offset + 4084, 0, true); // Section ID 0
-    view.setUint32(blockBSection0Offset + 4088, 0x08012025, true); // Signature
-    view.setUint32(blockBSection0Offset + 4092, 25, true); // Save Index 25
+    // Block B (offset 0xE000) Setup - Sections 0..4 with a higher save index
+    initMockSections(view, 0xe000, 25);
+    const blockBSection2Offset = 0xe000 + 2 * 4096;
 
     // Write mock flags data at Block B, Section 2, offset 0x02F0 + 62
     const flagsOffset = blockBSection2Offset + 0x02f0;
@@ -284,26 +285,11 @@ describe('gen3 parser scaffolding', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 0 setup
+    initMockSections(view, 0xe000, 25);
     const section0Offset = 0xe000;
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint32(section0Offset + 4092, 25, true);
 
     // Write mock trainer data at Section 0, offset 0x000A
     view.setUint32(section0Offset + 0x000a, 0x12345678, true);
-
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup
-    const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
 
     const saveData = parseGen3(view);
     expect(saveData.trainerId).toBe(0x5678);
@@ -314,32 +300,11 @@ describe('gen3 parser scaffolding', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 0 setup
-    const section0Offset = 0xe000;
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint32(section0Offset + 4092, 25, true);
-
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup (required by parseGen3)
+    initMockSections(view, 0xe000, 25);
     const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
 
-    // Section 3 setup (required for TV Shows & PokeNews extraction)
-    const section3Offset = 0xe000 + 3 * 4096;
-    view.setUint16(section3Offset + 4084, 3, true);
-    view.setUint32(section3Offset + 4088, 0x08012025, true);
-    view.setUint32(section3Offset + 4092, 25, true);
-
-    // Write mock berry data at Section 1, offset 0x071c + (0 * 8)
-    const baseOffset = section1Offset + 0x169c;
+    // Berry trees sit at SaveBlock1 0x169c = Section 2 + 0x071c
+    const baseOffset = section2Offset + (0x169c - GEN3_SECTION_DATA_SIZE);
 
     // Patch 0
     view.setUint8(baseOffset + 0, 15); // berryId
@@ -554,23 +519,8 @@ describe('parseGen3 mirageIslandValue', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 0 setup
-    const section0Offset = 0xe000;
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint32(section0Offset + 4092, 25, true);
-
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup
+    initMockSections(view, 0xe000, 25);
     const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
 
     // Write mirageIslandValue (16-bit little-endian) for ruby at offset 0x0408
     view.setUint16(section2Offset + 0x0408, 0xabcd, true);
@@ -583,23 +533,8 @@ describe('parseGen3 mirageIslandValue', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 0 setup
-    const section0Offset = 0xe000;
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint32(section0Offset + 4092, 25, true);
-
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup
+    initMockSections(view, 0xe000, 25);
     const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
 
     // Write mirageIslandValue (16-bit little-endian) for emerald at offset 0x0464
     view.setUint16(section2Offset + 0x0464, 0x1234, true);
@@ -612,17 +547,8 @@ describe('parseGen3 mirageIslandValue', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup
+    initMockSections(view, 0xe000, 25);
     const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
 
     const originalGetUint16 = view.getUint16.bind(view);
     view.getUint16 = (offset: number, le: boolean) => {
@@ -1477,6 +1403,15 @@ describe('parseGen3SecretBases', () => {
 
     expect(() => parseGen3SecretBases(view, 0, 'ruby')).toThrowError('The save file is corrupted or incomplete.');
   });
+
+  it('should return empty array for FireRed/LeafGreen', () => {
+    const buffer = new ArrayBuffer(GEN3_SAVE_BLOCK_1_BUFFER_SIZE);
+    const view = new DataView(buffer);
+    view.setUint8(0x1a08, 42); // non-zero byte at RS offset
+
+    expect(parseGen3SecretBases(view, 0, 'firered')).toEqual([]);
+    expect(parseGen3SecretBases(view, 0, 'leafgreen')).toEqual([]);
+  });
 });
 
 describe('parseGen3VolcanicAsh', () => {
@@ -2025,37 +1960,23 @@ describe('parseGen3 (Pokedex & Hall of Fame)', () => {
     const buffer = new ArrayBuffer(0x10000); // 64KB block A
     const view = new DataView(buffer);
 
-    // Mock Section 0 (SaveBlock2)
-    const section0Offset = 0;
-    view.setUint32(section0Offset + 4088, 0x08012025, true); // SIGNATURE
-    view.setUint16(section0Offset + 4084, 0, true); // SECTION_ID = 0
-    view.setUint32(section0Offset + 4092, 1, true); // SAVE_INDEX
-
-    // Mock Section 1 (SaveBlock1)
-    const section1Offset = 4096;
-    view.setUint32(section1Offset + 4088, 0x08012025, true); // SIGNATURE
-    view.setUint16(section1Offset + 4084, 1, true); // SECTION_ID = 1
-    view.setUint32(section1Offset + 4092, 1, true); // SAVE_INDEX
-
-    // Mock Section 2
+    initMockSections(view, 0, 1);
     const section2Offset = 8192;
-    view.setUint32(section2Offset + 4088, 0x08012025, true); // SIGNATURE
-    view.setUint16(section2Offset + 4084, 2, true); // SECTION_ID = 2
-    view.setUint32(section2Offset + 4092, 1, true); // SAVE_INDEX
 
+    // Game stats sit in Section 2 of stitched SaveBlock1 (offset - 0x0f80)
     // In Emerald, GAME_STATS_OFFSET is 0x159C.
-    view.setUint32(section1Offset + 0x159c + 10 * 4, 42, true);
+    view.setUint32(section2Offset + (0x159c - GEN3_SECTION_DATA_SIZE) + 10 * 4, 42, true);
 
     const resultEmerald = parseGen3(view, 'emerald');
     expect(resultEmerald.hallOfFameCount).toBe(42);
 
     // In RS, GAME_STATS_OFFSET is 0x1540.
-    view.setUint32(section1Offset + 0x1540 + 10 * 4, 15, true);
+    view.setUint32(section2Offset + (0x1540 - GEN3_SECTION_DATA_SIZE) + 10 * 4, 15, true);
     const resultRS = parseGen3(view, 'ruby');
     expect(resultRS.hallOfFameCount).toBe(15);
 
     // In FRLG, GAME_STATS_OFFSET is 0x1200.
-    view.setUint32(section1Offset + 0x1200 + 10 * 4, 7, true);
+    view.setUint32(section2Offset + (0x1200 - GEN3_SECTION_DATA_SIZE) + 10 * 4, 7, true);
     const resultFRLG = parseGen3(view, 'firered');
     expect(resultFRLG.hallOfFameCount).toBe(7);
   });
@@ -2064,20 +1985,8 @@ describe('parseGen3 (Pokedex & Hall of Fame)', () => {
     const buffer = new ArrayBuffer(0x10000);
     const view = new DataView(buffer);
 
+    initMockSections(view, 0, 1);
     const section0Offset = 0;
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4092, 1, true);
-
-    const section1Offset = 4096;
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4092, 1, true);
-
-    const section2Offset = 8192;
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4092, 1, true);
 
     // Setup Pokedex data in Section 0
     const pokedexOwnedOffset = section0Offset + 0x18 + 0x10;
@@ -2162,20 +2071,8 @@ describe('parseGen3 (npcTradeFlags Integration)', () => {
     const buffer = new ArrayBuffer(0x10000);
     const view = new DataView(buffer);
 
-    const section0Offset = 0;
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4092, 1, true);
-
+    initMockSections(view, 0, 1);
     const section1Offset = 4096;
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4092, 1, true);
-
-    const section2Offset = 8192;
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4092, 1, true);
 
     const baseOffset = section1Offset + GEN3_EVENT_FLAGS_OFFSET;
 
@@ -2288,53 +2185,35 @@ describe('Gen3 PC Box Parsing', () => {
 
 describe('parseGen3 (trainer flags integration)', () => {
   const initMockSectionsLocal = (view: DataView) => {
-    const section0Offset = 0;
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4092, 1, true);
-
-    const section1Offset = 4096;
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4092, 1, true);
-
-    const section2Offset = 8192;
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4092, 1, true);
+    initMockSections(view, 0, 1);
   };
 
   const initMockSaveBlock1 = (view: DataView) => {
-    // Section 1 offsets: we use sector index 1 mapping to saveblock1 offset
-    // Let's place sector 1 at offset 4096 (1 * 4096)
-    const block1Offset = 1 * 4096;
+    const block1Sec1Offset = 1 * 4096;
+    const block1Sec2Offset = 2 * 4096;
 
-    // Emerald base flags offset is 0x1270, RS is 0x1220, FRLG is 0x0ee0
-    // Emerald max trainers 864, RS 693, FRLG 768
-    // We will test emerald and ruby.
-
-    // For Emerald: RSE_FLAGS_OFFSET_E + TRAINER_FLAGS_BYTE_OFFSET = 0x1270 + 0xa0 = 0x1310
-    const emeraldFlagsOffset = block1Offset + 0x1310;
+    // For Emerald: RSE_FLAGS_OFFSET_E + TRAINER_FLAGS_BYTE_OFFSET = 0x1270 + 0xa0 = 0x1310 (Section 2)
+    const emeraldFlagsOffset = block1Sec2Offset + (0x1310 - GEN3_SECTION_DATA_SIZE);
     if (emeraldFlagsOffset + Math.ceil(864 / 8) < view.byteLength) {
       view.setUint8(emeraldFlagsOffset, 0b00000001); // Trainer 0 defeated
       view.setUint8(emeraldFlagsOffset + 107, 0b10000000); // Trainer 863 defeated
     }
 
-    // For Emerald rematch: REMATCH_OFFSET_E = 0x09ca
-    const emeraldRematchOffset = block1Offset + 0x09ca;
+    // For Emerald rematch: REMATCH_OFFSET_E = 0x09ca (Section 1)
+    const emeraldRematchOffset = block1Sec1Offset + 0x09ca;
     if (emeraldRematchOffset + 100 < view.byteLength) {
       view.setUint8(emeraldRematchOffset, 5); // Entry 0
       view.setUint8(emeraldRematchOffset + 99, 12); // Entry 99
     }
 
-    // For Ruby: RSE_FLAGS_OFFSET_RS + TRAINER_FLAGS_BYTE_OFFSET = 0x1220 + 0xa0 = 0x12c0
-    const rubyFlagsOffset = block1Offset + 0x12c0;
+    // For Ruby: RSE_FLAGS_OFFSET_RS + TRAINER_FLAGS_BYTE_OFFSET = 0x1220 + 0xa0 = 0x12c0 (Section 2)
+    const rubyFlagsOffset = block1Sec2Offset + (0x12c0 - GEN3_SECTION_DATA_SIZE);
     if (rubyFlagsOffset + Math.ceil(693 / 8) < view.byteLength) {
       view.setUint8(rubyFlagsOffset, 0b00000010); // Trainer 1 defeated
     }
 
-    // For Ruby rematch: REMATCH_OFFSET_RS = 0x097a
-    const rubyRematchOffset = block1Offset + 0x097a;
+    // For Ruby rematch: REMATCH_OFFSET_RS = 0x097a (Section 1)
+    const rubyRematchOffset = block1Sec1Offset + 0x097a;
     if (rubyRematchOffset + 100 < view.byteLength) {
       view.setUint8(rubyRematchOffset, 3); // Entry 0
     }
@@ -2382,29 +2261,7 @@ describe('parseGen3 (trainer flags integration)', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 0 setup
-    const section0Offset = 0xe000;
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint32(section0Offset + 4092, 25, true);
-
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup (required by parseGen3)
-    const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
-
-    // Section 3 setup (required for TV Shows & PokeNews extraction)
-    const section3Offset = 0xe000 + 3 * 4096;
-    view.setUint16(section3Offset + 4084, 3, true);
-    view.setUint32(section3Offset + 4088, 0x08012025, true);
-    view.setUint32(section3Offset + 4092, 25, true);
+    initMockSections(view, 0xe000, 25);
 
     const saveData = parseGen3(view);
     expect(saveData.gen3TrainerCard).toBeDefined();
@@ -2421,34 +2278,14 @@ describe('parseGen3 (trainer flags integration)', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
-    // Section 0 setup
-    const section0Offset = 0xe000;
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint32(section0Offset + 4092, 25, true);
-
-    // Section 1 setup
-    const section1Offset = 0xe000 + 1 * 4096;
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint32(section1Offset + 4092, 25, true);
-
-    // Section 2 setup (required by parseGen3)
+    initMockSections(view, 0xe000, 25);
     const section2Offset = 0xe000 + 2 * 4096;
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint32(section2Offset + 4092, 25, true);
 
-    // Section 3 setup (required for TV Shows & PokeNews extraction)
-    const section3Offset = 0xe000 + 3 * 4096;
-    view.setUint16(section3Offset + 4084, 3, true);
-    view.setUint32(section3Offset + 4088, 0x08012025, true);
-    view.setUint32(section3Offset + 4092, 25, true);
-
-    // Mock Battle Frontier Flags
-    view.setUint8(section1Offset + 0x1388, (1 << 5) | (1 << 7));
-    view.setUint8(section1Offset + 0x1389, (1 << 1) | (1 << 3) | (1 << 5) | (1 << 7));
-    view.setUint8(section1Offset + 0x138a, 1 << 1);
+    // Mock Battle Frontier Flags at SaveBlock1 0x1388..0x138a (Section 2 in stitched SaveBlock1)
+    const bfOffset = section2Offset + (0x1388 - GEN3_SECTION_DATA_SIZE);
+    view.setUint8(bfOffset, (1 << 5) | (1 << 7));
+    view.setUint8(bfOffset + 1, (1 << 1) | (1 << 3) | (1 << 5) | (1 << 7));
+    view.setUint8(bfOffset + 2, 1 << 1);
 
     const saveData = parseGen3(view, 'emerald');
     expect(saveData.gen3TrainerCard).toBeDefined();
@@ -2505,18 +2342,7 @@ describe('parseGen3ContestMaster', () => {
 
 describe('parseGen3 (Match Call integration)', () => {
   const initMockSectionsLocal = (view: DataView) => {
-    // Basic setup for 3 sections needed for match call
-    view.setUint32(0 + 4088, 0x08012025, true);
-    view.setUint16(0 + 4084, 0, true);
-    view.setUint32(0 + 4092, 1, true);
-
-    view.setUint32(4096 + 4088, 0x08012025, true);
-    view.setUint16(4096 + 4084, 1, true);
-    view.setUint32(4096 + 4092, 1, true);
-
-    view.setUint32(8192 + 4088, 0x08012025, true);
-    view.setUint16(8192 + 4084, 2, true);
-    view.setUint32(8192 + 4092, 1, true);
+    initMockSections(view, 0, 1);
   };
 
   it('should successfully attach Match Call data to SaveData for emerald', () => {
@@ -2656,11 +2482,10 @@ describe('parseGen3 Section 3 TV Shows, Active Swarm & PokeNews (rotated sectors
       [3, sec3],
       [0, sec0],
       [2, 0x2000],
+      [4, 0x3000],
       [1, 0x5000],
     ] as const) {
-      view.setUint16(offset + 4084, secId, true);
-      view.setUint32(offset + 4088, 0x08012025, true);
-      view.setUint32(offset + 4092, 50, true);
+      writeMockSection(view, offset, secId, 50);
     }
     view.setUint32(sec0 + 0x00ac, version === 'emerald' ? 0x0000abcd : version === 'firered' ? 1 : 0, true);
     return { view, sec3 };
@@ -2668,8 +2493,8 @@ describe('parseGen3 Section 3 TV Shows, Active Swarm & PokeNews (rotated sectors
 
   it('extracts Emerald TV shows, active swarm, mix records, and PokeNews from rotated Section 3', () => {
     const { view, sec3 } = createRotatedSave('emerald');
-    const tvBase = sec3 + TV_SHOWS_SECTION3_OFFSET_EMERALD;
-    const pnBase = sec3 + POKE_NEWS_SECTION3_OFFSET_EMERALD;
+    const tvBase = sec3 + (TV_SHOWS_OFFSET - GEN3_SECTION_DATA_SIZE * 2);
+    const pnBase = sec3 + (POKE_NEWS_OFFSET - GEN3_SECTION_DATA_SIZE * 2);
 
     view.setUint8(tvBase, TVSHOW_MASS_OUTBREAK);
     view.setUint8(tvBase + 0x01, 1);
@@ -2705,8 +2530,8 @@ describe('parseGen3 Section 3 TV Shows, Active Swarm & PokeNews (rotated sectors
 
   it('extracts Ruby/Sapphire Section 3 offsets (-0x94 shift) and omits Hoenn fields for FRLG', () => {
     const { view, sec3 } = createRotatedSave('ruby');
-    const tvBase = sec3 + TV_SHOWS_SECTION3_OFFSET_RS;
-    const pnBase = sec3 + POKE_NEWS_SECTION3_OFFSET_RS;
+    const tvBase = sec3 + (TV_SHOWS_OFFSET_RS - GEN3_SECTION_DATA_SIZE * 2);
+    const pnBase = sec3 + (POKE_NEWS_OFFSET_RS - GEN3_SECTION_DATA_SIZE * 2);
 
     view.setUint8(tvBase, TVSHOW_MASS_OUTBREAK);
     view.setUint8(tvBase + 1, 1);
@@ -2727,5 +2552,34 @@ describe('parseGen3 Section 3 TV Shows, Active Swarm & PokeNews (rotated sectors
       frSave.gen3MixRecords,
       frSave.gen3ActiveSwarm,
     ]).toEqual([undefined, undefined, undefined, undefined, undefined]);
+  });
+});
+
+describe('parseGen3SaveBlock1Buffer', () => {
+  it('stitches rotated Sections 1-4 into a contiguous 15,872-byte buffer', () => {
+    const view = new DataView(new ArrayBuffer(131072));
+    const offsets = { 1: 0x5000, 2: 0x2000, 3: 0x0000, 4: 0x4000 } as const;
+    for (const [secId, offset] of Object.entries(offsets)) {
+      writeMockSection(view, offset, Number(secId), 42);
+    }
+    view.setUint8(offsets[1] + 0x0000, 0x11);
+    view.setUint8(offsets[2] + 0x0f7f, 0x22); // last byte of Section 2 (0x1eff)
+    view.setUint8(offsets[3] + 0x0000, 0x33); // first byte of Section 3 (0x1f00)
+    view.setUint8(offsets[4] + 0x0f7f, 0x44); // last byte of Section 4 (0x3dff)
+
+    const stitched = parseGen3SaveBlock1Buffer(view);
+    expect(stitched.byteLength).toBe(GEN3_SAVE_BLOCK_1_BUFFER_SIZE);
+    expect(stitched[0x0000]).toBe(0x11);
+    expect(stitched[0x1eff]).toBe(0x22);
+    expect(stitched[0x1f00]).toBe(0x33);
+    expect(stitched[0x3dff]).toBe(0x44);
+  });
+
+  it('throws when any SaveBlock1 section (1-4) is missing', () => {
+    const view = new DataView(new ArrayBuffer(131072));
+    writeMockSection(view, 0x1000, 1, 10);
+    writeMockSection(view, 0x2000, 2, 10);
+    writeMockSection(view, 0x3000, 3, 10);
+    expect(() => parseGen3SaveBlock1Buffer(view)).toThrow('Target section not found or invalid signature.');
   });
 });

@@ -1,27 +1,21 @@
 import { describe, expect, it } from 'vitest';
+import { GEN3_SECTION_DATA_SIZE } from '../../../engine/saveParser/parsers/gen3';
 import { EmulatorSyncEngine } from '../EmulatorSyncEngine';
 
 describe('EmulatorSyncEngine', () => {
   const initMockSectionsLocal = (view: DataView) => {
-    const section0Offset = 0;
-    view.setUint32(section0Offset + 4088, 0x08012025, true);
-    view.setUint16(section0Offset + 4084, 0, true);
-    view.setUint32(section0Offset + 4092, 1, true);
-
-    const section1Offset = 4096;
-    view.setUint32(section1Offset + 4088, 0x08012025, true);
-    view.setUint16(section1Offset + 4084, 1, true);
-    view.setUint32(section1Offset + 4092, 1, true);
-
-    const section2Offset = 8192;
-    view.setUint32(section2Offset + 4088, 0x08012025, true);
-    view.setUint16(section2Offset + 4084, 2, true);
-    view.setUint32(section2Offset + 4092, 1, true);
+    for (let id = 0; id <= 4; id++) {
+      const offset = id * 4096;
+      view.setUint32(offset + 4088, 0x08012025, true);
+      view.setUint16(offset + 4084, id, true);
+      view.setUint32(offset + 4092, 1, true);
+    }
   };
 
   const initMockSaveBlock1 = (view: DataView) => {
-    const block1Offset = 1 * 4096;
-    const emeraldFlagsOffset = block1Offset + 0x1310;
+    // Emerald trainer flags (SaveBlock1 0x1310) live in Section 2 of stitched SaveBlock1
+    const section2Offset = 2 * 4096;
+    const emeraldFlagsOffset = section2Offset + (0x1310 - GEN3_SECTION_DATA_SIZE);
     if (emeraldFlagsOffset + Math.ceil(864 / 8) < view.byteLength) {
       view.setUint8(emeraldFlagsOffset, 0b00000001); // Trainer 0 defeated
       view.setUint8(emeraldFlagsOffset + 107, 0b10000000); // Trainer 863 defeated

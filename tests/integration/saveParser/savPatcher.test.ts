@@ -310,5 +310,61 @@ describe('Binary .sav Fixture Patcher (Gen 1–3)', () => {
       recalculateGen3Checksums(patched);
       expect(view.getUint16(0x0ff6, true)).toBe(calculateGen3SectionChecksum(view, 0));
     });
+
+    it('parses patched SaveBlock1 Section 4 Fame Checker (FRLG) and cross-boundary Secret Base (Emerald Sec 2→3)', async () => {
+      // Fame Checker entries (0x3A54, Section 4): raw u16 = pickState (bits 0-1) | (flavorMask << 2)
+      const encodeEntry = (pickState: number, flavorFlags: readonly boolean[]) => {
+        let raw = pickState & 0x3;
+        flavorFlags.forEach((flag, idx) => {
+          if (flag) raw |= 1 << (idx + 2);
+        });
+        return [raw & 0xff, (raw >> 8) & 0xff];
+      };
+      const fameBytes = new Uint8Array(16 * 2);
+      fameBytes.set(encodeEntry(2, [true, false, true, false, false, false]), 0);
+      fameBytes.set(encodeEntry(1, [true, true, false, false, false, true]), 2);
+      fameBytes.set(encodeEntry(0, [false, false, false, false, false, false]), 4);
+
+      const patchedFR = patchGen3Save('tests/fixtures/firered.sav', {
+        gameVersion: 'firered',
+        saveBlock1Writes: [{ logicalOffset: 0x3a54, bytes: fameBytes }],
+      });
+      const parsedFR = await parseSaveFile(patchedFR.buffer, 'firered');
+      expect(parsedFR.generation).toBe(3);
+      if (parsedFR.generation !== 3) throw new Error('Expected Gen 3 save data');
+      expect(parsedFR.gen3FameChecker).toHaveLength(16);
+      expect(parsedFR.gen3FameChecker?.[0]).toEqual({
+        pickState: 2,
+        flavorTextFlags: [true, false, true, false, false, false],
+      });
+      expect(parsedFR.gen3FameChecker?.[1]).toEqual({
+        pickState: 1,
+        flavorTextFlags: [true, true, false, false, false, true],
+      });
+      expect(parsedFR.gen3FameChecker?.[2]).toEqual({
+        pickState: 0,
+        flavorTextFlags: [false, false, false, false, false, false],
+      });
+      expect(parsedFR.gen3SecretBases).toEqual([]);
+
+      // Emerald Secret Base slot 7 spans the Section 2 → Section 3 boundary (0x1efc..0x1f9b)
+      const baseRecord = new Uint8Array(160);
+      baseRecord[0x00] = 25; // secretBaseId
+      baseRecord[0x01] = 1 << 5; // battledOwnerToday = true
+      baseRecord.set(encodeGen3String('STITCH', 7), 0x02);
+      new DataView(baseRecord.buffer).setUint32(0x09, 0x01020304, true);
+
+      const patchedEm = patchGen3Save('tests/fixtures/emerald.sav', {
+        gameVersion: 'emerald',
+        saveBlock1Writes: [{ logicalOffset: 0x1a9c + 7 * 160, bytes: baseRecord }],
+      });
+      const parsedEm = await parseSaveFile(patchedEm.buffer, 'emerald');
+      expect(parsedEm.generation).toBe(3);
+      if (parsedEm.generation !== 3) throw new Error('Expected Gen 3 save data');
+      const stitchedBase = parsedEm.gen3SecretBases?.find((b) => b.secretBaseId === 25);
+      expect(stitchedBase?.trainerName).toBe('STITCH');
+      expect(stitchedBase?.battledOwnerToday).toBe(true);
+      expect(stitchedBase?.trainerId).toBe(0x01020304);
+    });
   });
 });
