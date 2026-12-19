@@ -16,6 +16,10 @@ import {
 
 let dbPromise: Promise<IDBPDatabase<PokeDBSchema>> | null = null;
 let syncPromise: Promise<void> | null = null;
+let readyPromise: Promise<void> | null = null;
+let isReady = false;
+
+const getActiveSync = (): Promise<void> | null => syncPromise;
 
 async function unpackMsgpack<T>(buffer: ArrayBuffer): Promise<T> {
   const { Unpackr } = await import('msgpackr/unpack');
@@ -158,6 +162,7 @@ const syncData = async () => {
 
       // Skip fetch if the build-in hash matches what we have in indexedDB
       if (existingHash?.value === __POKEDATA_HASH__ && __POKEDATA_HASH__ !== 'initial') {
+        isReady = true;
         return;
       }
 
@@ -175,6 +180,9 @@ const syncData = async () => {
       if (existingHash?.value === data.hash) {
         // Sync the build hash back to metadata just in case
         await db.put(DB_CONFIG.STORES.METADATA, { key: 'hash', value: data.hash });
+        if (data.hash && data.hash !== 'initial') {
+          isReady = true;
+        }
         return;
       }
 
@@ -213,6 +221,7 @@ const syncData = async () => {
       const mStore = tx.objectStore(DB_CONFIG.STORES.METADATA);
 
       // Clear old data
+      isReady = false;
       await Promise.all([
         pStore.clear(),
         eStore.clear(),
@@ -302,6 +311,9 @@ const syncData = async () => {
 
       await mStore.put({ key: 'hash', value: data.hash });
       await tx.done;
+      if (data.hash && data.hash !== 'initial') {
+        isReady = true;
+      }
     } catch (err) {
       console.error('System: sync failed');
       throw err;
@@ -330,17 +342,33 @@ export const pokeDB = {
 
   /**
    * Initialization lock for the database.
-   * Every read query must `await pokeDB.ready()` before proceeding. If the database is empty or outdated
-   * (determined by checking the metadata hash), this function transparently halts the query, triggers
-   * the `syncData` operation, and resumes once the DB is fully populated.
+   * Every read query must `await pokeDB.ready()` before proceeding. Once verified or synced,
+   * readiness is cached in memory so subsequent reads skip redundant `METADATA` transactions.
+   * Concurrent calls during cold boot deduplicate onto the active sync or metadata check.
    */
   ready: async () => {
-    const db = await getDB();
-    const entry = await db.get(DB_CONFIG.STORES.METADATA, 'hash');
-    const hash = entry?.value;
-    if (!hash || hash === 'initial') {
-      return syncData();
+    if (syncPromise) return syncPromise;
+    if (isReady) return;
+    if (!readyPromise) {
+      readyPromise = (async () => {
+        const db = await getDB();
+        const entry = await db.get(DB_CONFIG.STORES.METADATA, 'hash');
+        const hash = entry?.value;
+        if (!hash || hash === 'initial') {
+          await syncData();
+          return;
+        }
+        const activeSync = getActiveSync();
+        if (activeSync) {
+          await activeSync;
+          return;
+        }
+        isReady = true;
+      })().finally(() => {
+        readyPromise = null;
+      });
     }
+    return readyPromise;
   },
 
   /**
@@ -754,5 +782,9 @@ export const pokeDB = {
     }
   },
 
-  _resetSync: () => {},
+  _resetSync: () => {
+    isReady = false;
+    readyPromise = null;
+    syncPromise = null;
+  },
 };

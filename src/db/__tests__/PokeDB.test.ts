@@ -582,6 +582,112 @@ describe('PokeDB', () => {
       expect(fetch).toHaveBeenCalled();
     });
 
+    const countMetadataReadTxs = (spy: { mock: { calls: readonly unknown[][] } }) =>
+      spy.mock.calls.filter(
+        ([stores, mode]) =>
+          (stores === DB_CONFIG.STORES.METADATA ||
+            (Array.isArray(stores) && stores.includes(DB_CONFIG.STORES.METADATA))) &&
+          (mode === undefined || mode === 'readonly'),
+      ).length;
+
+    it('caches ready() in memory and deduplicates concurrent metadata checks', async () => {
+      const db = await getDB();
+      await db.put(DB_CONFIG.STORES.METADATA, { key: 'hash', value: 'cached-hash' });
+
+      const transactionSpy = vi.spyOn(db, 'transaction');
+      try {
+        await Promise.all([pokeDB.ready(), pokeDB.ready(), pokeDB.ready()]);
+        await pokeDB.ready();
+        await pokeDB.getPokemon(1);
+        await pokeDB.getItem(1);
+
+        expect(countMetadataReadTxs(transactionSpy)).toBe(1);
+
+        pokeDB._resetSync();
+        await pokeDB.ready();
+        expect(countMetadataReadTxs(transactionSpy)).toBe(2);
+      } finally {
+        transactionSpy.mockRestore();
+      }
+    });
+
+    it('skips metadata checks after sync() and retries cleanly after a failed sync', async () => {
+      const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      try {
+        vi.mocked(fetch).mockResolvedValueOnce({
+          ok: false,
+          status: 500,
+          statusText: 'Internal Server Error',
+        } as unknown as Response);
+
+        await expect(pokeDB.ready()).rejects.toThrow(
+          'Failed to fetch pokedata-core.msgpack: 500 Internal Server Error',
+        );
+
+        vi.mocked(fetch).mockResolvedValueOnce({
+          ok: true,
+          arrayBuffer: async () => pack({ hash: 'recovered-hash', poke: [], enc: [], loc: [], items: [] }),
+        } as unknown as Response);
+
+        await pokeDB.ready();
+
+        const db = await getDB();
+        const transactionSpy = vi.spyOn(db, 'transaction');
+        try {
+          await pokeDB.ready();
+          await pokeDB.getPokemon(1);
+          await pokeDB.getItem(1);
+
+          expect(countMetadataReadTxs(transactionSpy)).toBe(0);
+        } finally {
+          transactionSpy.mockRestore();
+        }
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    it('awaits an in-flight sync() instead of opening a redundant metadata read', async () => {
+      let markFetchCalled!: () => void;
+      const fetchCalled = new Promise<void>((resolve) => {
+        markFetchCalled = resolve;
+      });
+      let resolveFetch!: (res: Response) => void;
+      vi.mocked(fetch).mockImplementationOnce(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveFetch = resolve;
+            markFetchCalled();
+          }),
+      );
+
+      const db = await getDB();
+      const transactionSpy = vi.spyOn(db, 'transaction');
+      try {
+        const syncP = pokeDB.sync();
+        let readySettled = false;
+        const readyP = pokeDB.ready().then(() => {
+          readySettled = true;
+        });
+
+        await fetchCalled;
+        expect(readySettled).toBe(false);
+
+        resolveFetch({
+          ok: true,
+          arrayBuffer: async () => pack({ hash: 'in-flight-hash', poke: [], enc: [], loc: [], items: [] }),
+        } as unknown as Response);
+
+        await Promise.all([syncP, readyP]);
+        expect(readySettled).toBe(true);
+
+        await pokeDB.ready();
+        expect(countMetadataReadTxs(transactionSpy)).toBe(1);
+      } finally {
+        transactionSpy.mockRestore();
+      }
+    });
+
     it('getAllPokemon returns all pokemon', async () => {
       const mockData = {
         items: [],
