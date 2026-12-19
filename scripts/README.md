@@ -32,9 +32,10 @@ Parses map assembly constants from decompiled Game Boy ROM repositories to map r
 A continuous integration wrapper that automates the data regeneration and commits changes back to the repository.
 
 *   **Process:**
-    1. Executes `generate-pokedata.ts` using `tsx`.
-    2. Checks `git status` for diffs in the generated output (`data/db/` and `pokedata.msgpack`).
-    3. If changes exist, creates a new branch, commits the updates with the upstream PokeAPI SHA in the message, and opens a GitHub PR.
+    1. Executes `pnpm run data:gen` (`scripts/generate-pokedata.ts`).
+    2. Checks `git status` for diffs in the generated output (`data/db/`).
+    3. Skips cleanly if an open PR already exists for the upstream PokéAPI SHA; otherwise pushes `chore/sync-pokeapi-<sha>` and opens a GitHub PR.
+*   **GitHub Actions permissions:** `.github/workflows/sync-pokedata.yml` uses the job-scoped `GITHUB_TOKEN` (`contents: write`, `pull-requests: write`), which requires **Settings → Actions → General → Workflow permissions → Allow GitHub Actions to create and approve pull requests**. Because PRs opened by `GITHUB_TOKEN` do not trigger `on: pull_request` workflows, run CI manually or push an empty commit/close-reopen PR before merging.
 *   **Usage:** Automatically executed by GitHub Actions or manually triggered by developers.
 
 ## Regeneration Steps

@@ -1,5 +1,5 @@
 #!/bin/bash
-set -e
+set -euo pipefail
 
 echo "--- PokéAPI Sync Script ---"
 
@@ -12,19 +12,27 @@ if [[ -z $(git status -s data/db) ]]; then
   exit 0
 fi
 
-# 3. Create a branch and PR
+# 3. Create or reuse a branch and PR
 UPSTREAM_SHA=$(node -e "console.log(JSON.parse(require('fs').readFileSync('data/db/metadata.json', 'utf8')).sourceSha)")
 BRANCH_NAME="chore/sync-pokeapi-${UPSTREAM_SHA:0:7}"
 
+EXISTING_PR=$(gh pr list --state open --head "$BRANCH_NAME" --json url --jq '.[0].url // empty')
+if [[ -n "$EXISTING_PR" ]]; then
+  echo "Open PR already exists for ${BRANCH_NAME}: ${EXISTING_PR}. Skipping."
+  exit 0
+fi
+
 echo "Detected changes. Creating PR on branch ${BRANCH_NAME}..."
 
-git config --global user.email "github-actions[bot]@users.noreply.github.com"
-git config --global user.name "github-actions[bot]"
+if [[ -n "${CI:-}" ]]; then
+  git config user.email "github-actions[bot]@users.noreply.github.com"
+  git config user.name "github-actions[bot]"
+fi
 
-git checkout -b "$BRANCH_NAME"
+git checkout -B "$BRANCH_NAME"
 git add data/db
 git commit -m "chore: sync PokéAPI data to ${UPSTREAM_SHA:0:7}"
-git push origin "$BRANCH_NAME"
+git push --force origin "$BRANCH_NAME"
 
 gh pr create \
   --title "chore: sync PokéAPI data (${UPSTREAM_SHA:0:7})" \

@@ -27,11 +27,15 @@ jobs:
           run_install: false
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
+      # Uses the job-scoped GITHUB_TOKEN (contents: write, pull-requests: write).
+      # Requires repo Settings -> Actions -> General -> Workflow permissions:
+      # "Allow GitHub Actions to create and approve pull requests".
+      # Note: PRs created by GITHUB_TOKEN do not automatically trigger on: pull_request CI checks.
       - name: Sync Data
         env:
-          GH_TOKEN: ${{ secrets.MY_ISSUES_PAT }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           chmod +x scripts/sync-pokedata.sh
           ./scripts/sync-pokedata.sh

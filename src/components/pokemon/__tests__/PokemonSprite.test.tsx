@@ -5,6 +5,27 @@ import { render } from 'vitest-browser-react';
 import { getGenerationConfig } from '../../../utils/generationConfig';
 import { PokemonSprite } from '../PokemonSprite';
 
+// Use offline-safe SVG data URLs so Chromium never fires real network error
+// events against raw.githubusercontent.com that race with synthetic error tests.
+// Real sprite URL formatting is covered in src/utils/generationConfig.test.ts.
+vi.mock('../../../utils/generationConfig', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../utils/generationConfig')>();
+  const makeSpriteDataUrl = (kind: 'primary' | 'fallback', generation: number, id: number, isShiny = false) =>
+    `data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="2" height="2" data-kind="${kind}" data-gen="${generation}" data-id="${id}" data-shiny="${String(isShiny)}"/>`;
+
+  return {
+    ...actual,
+    getGenerationConfig: (generation: number) => {
+      const config = actual.getGenerationConfig(generation);
+      return {
+        ...config,
+        spriteUrl: (id: number, isShiny = false) => makeSpriteDataUrl('primary', generation, id, isShiny),
+        fallbackSpriteUrl: (id: number) => makeSpriteDataUrl('fallback', generation, id),
+      };
+    },
+  };
+});
+
 describe('PokemonSprite', () => {
   it('renders primary sprite URL initially', async () => {
     const genConfig = getGenerationConfig(1);
@@ -79,6 +100,7 @@ describe('PokemonSprite', () => {
 
     // Trigger error on Pikachu
     imgEl.dispatchEvent(new Event('error'));
+    await expect.element(imgPikachu).toHaveAttribute('src', genConfig.fallbackSpriteUrl(25));
 
     // Rerender with Raichu (pokemonId 26)
     await rerender(<PokemonSprite pokemonId={26} generation={1} alt="Raichu" />);
