@@ -132,7 +132,7 @@
 {"id":132,"name":"Constrict","type":1,"p":10,"pp":35,"dmg_class":1,"effect":10}
 {"id":133,"name":"Amnesia","type":14,"pp":20,"dmg_class":3}
 {"id":134,"name":"Kinesis","type":14,"acc":80,"pp":15,"dmg_class":3}
-{"id":135,"name":"Soft-Boiled","type":1,"pp":5,"dmg_class":3}
+{"id":135,"name":"Soft-Boiled","type":1,"pp":10,"dmg_class":3}
 {"id":136,"name":"High Jump Kick","type":2,"p":85,"acc":90,"pp":10,"dmg_class":1}
 {"id":137,"name":"Glare","type":1,"acc":75,"pp":30,"dmg_class":3,"effect":1}
 {"id":138,"name":"Dream Eater","type":14,"p":100,"pp":15,"dmg_class":2}
@@ -153,7 +153,7 @@
 {"id":153,"name":"Explosion","type":1,"p":250,"pp":5,"dmg_class":1}
 {"id":154,"name":"Fury Swipes","type":1,"p":18,"acc":80,"pp":15,"dmg_class":1}
 {"id":155,"name":"Bonemerang","type":5,"p":50,"acc":90,"pp":10,"dmg_class":1}
-{"id":156,"name":"Rest","type":14,"pp":5,"dmg_class":3}
+{"id":156,"name":"Rest","type":14,"pp":10,"dmg_class":3}
 {"id":157,"name":"Rock Slide","type":6,"p":75,"acc":90,"pp":10,"dmg_class":1,"effect":30}
 {"id":158,"name":"Hyper Fang","type":1,"p":80,"acc":90,"pp":15,"dmg_class":1,"effect":10}
 {"id":159,"name":"Sharpen","type":1,"pp":30,"dmg_class":3}
@@ -167,7 +167,7 @@
 {"id":167,"name":"Triple Kick","type":2,"p":10,"acc":90,"pp":10,"dmg_class":1}
 {"id":168,"name":"Thief","type":17,"p":40,"pp":10,"dmg_class":1}
 {"id":169,"name":"Spider Web","type":7,"pp":10,"dmg_class":3}
-{"id":170,"name":"Mind Reader","type":1,"pp":40,"dmg_class":3}
+{"id":170,"name":"Mind Reader","type":1,"pp":5,"dmg_class":3}
 {"id":171,"name":"Nightmare","type":8,"pp":15,"dmg_class":3,"effect":9}
 {"id":172,"name":"Flame Wheel","type":10,"p":60,"pp":25,"dmg_class":1,"effect":10}
 {"id":173,"name":"Snore","type":1,"p":40,"pp":15,"dmg_class":2,"effect":30}
@@ -205,7 +205,7 @@
 {"id":205,"name":"Rollout","type":6,"p":30,"acc":90,"pp":20,"dmg_class":1}
 {"id":206,"name":"False Swipe","type":1,"p":40,"pp":40,"dmg_class":1}
 {"id":207,"name":"Swagger","type":1,"acc":90,"pp":15,"dmg_class":3,"effect":6}
-{"id":208,"name":"Milk Drink","type":1,"pp":5,"dmg_class":3}
+{"id":208,"name":"Milk Drink","type":1,"pp":10,"dmg_class":3}
 {"id":209,"name":"Spark","type":13,"p":65,"pp":20,"dmg_class":1,"effect":30}
 {"id":210,"name":"Fury Cutter","type":7,"p":10,"acc":95,"pp":20,"dmg_class":1}
 {"id":211,"name":"Steel Wing","type":9,"p":70,"acc":90,"pp":25,"dmg_class":1,"effect":10}
@@ -300,7 +300,7 @@
 {"id":300,"name":"Mud Sport","type":5,"pp":15,"dmg_class":3}
 {"id":301,"name":"Ice Ball","type":15,"p":30,"acc":90,"pp":20,"dmg_class":1}
 {"id":302,"name":"Needle Arm","type":12,"p":60,"pp":15,"dmg_class":1,"effect":30}
-{"id":303,"name":"Slack Off","type":1,"pp":5,"dmg_class":3}
+{"id":303,"name":"Slack Off","type":1,"pp":10,"dmg_class":3}
 {"id":304,"name":"Hyper Voice","type":1,"p":90,"pp":10,"dmg_class":2}
 {"id":305,"name":"Poison Fang","type":4,"p":50,"pp":15,"dmg_class":1,"effect":50}
 {"id":306,"name":"Crush Claw","type":1,"p":75,"acc":95,"pp":10,"dmg_class":1,"effect":50}
