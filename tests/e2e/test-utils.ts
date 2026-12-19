@@ -1,91 +1,160 @@
 import fs from 'node:fs';
-import { expect, type Page } from '@playwright/test';
+import { type BrowserContext, expect, type Page } from '@playwright/test';
+
+const SEED_PATH = '__e2e_seed__';
+const SEED_HTML = '<!doctype html><html><head><title>E2E Seed</title></head><body></body></html>';
+// 1x1 transparent PNG to eliminate live external GitHub sprite requests during E2E runs
+const TRANSPARENT_PNG = Buffer.from(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAAC0lEQVQI12NgAAIABQAABjkB6QAAAABJRU5ErkJggg==',
+  'base64',
+);
+
+const instrumentedContexts = new WeakSet<BrowserContext>();
+const saveBase64Cache = new Map<string, string>();
+
+async function ensureContextRoutes(page: Page) {
+  const context = page.context();
+  if (instrumentedContexts.has(context)) return;
+  instrumentedContexts.add(context);
+
+  await context.route(`**/${SEED_PATH}`, (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'text/html; charset=utf-8',
+      body: SEED_HTML,
+    }),
+  );
+
+  await context.route('https://raw.githubusercontent.com/PokeAPI/sprites/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'image/png',
+      body: TRANSPARENT_PNG,
+    }),
+  );
+}
+
+function getSaveBase64(savePathOrData: string | Uint8Array): string {
+  if (typeof savePathOrData === 'string') {
+    const cached = saveBase64Cache.get(savePathOrData);
+    if (cached !== undefined) return cached;
+    const encoded = fs.readFileSync(savePathOrData).toString('base64');
+    saveBase64Cache.set(savePathOrData, encoded);
+    return encoded;
+  }
+  return Buffer.from(savePathOrData.buffer, savePathOrData.byteOffset, savePathOrData.byteLength).toString('base64');
+}
 
 export async function initializeWithSave(
   page: Page,
   savePathOrData: string | Uint8Array = 'tests/fixtures/yellow.sav',
+  targetUrl = '.',
 ) {
-  await page.goto('.');
+  await ensureContextRoutes(page);
 
-  await expect(page.locator('header')).toBeVisible({ timeout: 15000 });
-  await waitForSync(page);
-  // Add a slight delay to allow the complex DOM (targeting array) to render correctly in CI
-  await page.waitForTimeout(500);
+  const saveBase64 = getSaveBase64(savePathOrData);
 
-  const isInitialized = await page.getByText(/TRNR/i).first().isVisible({ timeout: 2000 });
-  const forceInject = savePathOrData instanceof Uint8Array;
-
-  if (forceInject || !isInitialized) {
-    let fileBuffer: Buffer;
-    if (typeof savePathOrData === 'string') {
-      fileBuffer = fs.readFileSync(savePathOrData);
-    } else {
-      fileBuffer = Buffer.from(savePathOrData);
-    }
-    const saveArray = Array.from(fileBuffer);
-
-    await page.evaluate(
-      async ({ saveArray }) => {
-        // IndexedDB injection
-        const SAVE_DB_NAME = 'SaveDB';
-        const STORE_NAME = 'saves';
-
-        const db = await new Promise<IDBDatabase>((resolve, reject) => {
-          const request = indexedDB.open(SAVE_DB_NAME, 2);
-          request.onupgradeneeded = (event) => {
-            const db = (event.target as IDBOpenDBRequest).result;
-            if (!db.objectStoreNames.contains(STORE_NAME)) {
-              db.createObjectStore(STORE_NAME);
-            }
-          };
-          request.onsuccess = (event) => resolve((event.target as IDBOpenDBRequest).result);
-          request.onerror = (event) => reject((event.target as IDBOpenDBRequest).error);
-        });
-
-        await new Promise<void>((resolve, reject) => {
-          const tx = db.transaction(STORE_NAME, 'readwrite');
-          const store = tx.objectStore(STORE_NAME);
-          const request = store.put(new Uint8Array(saveArray), 'last_save_file');
-          request.onsuccess = () => resolve();
-          request.onerror = () => reject(request.error);
-        });
-        db.close();
-      },
-      { saveArray },
-    );
-
-    await page.reload();
-    await waitForSync(page);
+  if (!page.url().endsWith(`/${SEED_PATH}`)) {
+    await page.goto(SEED_PATH);
   }
 
-  // Use Locator.or properly with a final .first() to prevent strict mode violations,
-  // as one of these two elements guarantees successful load.
-  await expect(page.getByText(/TRNR/i).first().or(page.getByTestId('pokedex-card').first()).first()).toBeVisible({
-    timeout: 20000,
-  });
+  await page.evaluate(async (encodedSave) => {
+    const binary = atob(encodedSave);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) {
+      bytes[i] = binary.charCodeAt(i);
+    }
+
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const request = indexedDB.open('SaveDB', 2);
+      request.onupgradeneeded = (event) => {
+        const upgradeDb = (event.target as IDBOpenDBRequest).result;
+        if (!upgradeDb.objectStoreNames.contains('saves')) {
+          upgradeDb.createObjectStore('saves');
+        }
+        if (!upgradeDb.objectStoreNames.contains('handles')) {
+          upgradeDb.createObjectStore('handles');
+        }
+      };
+      request.onsuccess = (event) => resolve((event.target as IDBOpenDBRequest).result);
+      request.onerror = (event) => reject((event.target as IDBOpenDBRequest).error);
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction('saves', 'readwrite');
+      const store = tx.objectStore('saves');
+      const request = store.put(bytes, 'last_save_file');
+      request.onerror = () => reject(request.error);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+    db.close();
+  }, saveBase64);
+
+  await page.goto(targetUrl);
+  await expect(page.locator('header').getByText(/TRNR/i).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByTestId('sync-progress-overlay')).toBeHidden({ timeout: 60000 });
 }
 
 export async function waitForSync(page: Page) {
-  const overlay = page.getByTestId('sync-progress-overlay');
-  try {
-    const isVisible = await overlay.isVisible({ timeout: 3000 });
-    if (isVisible) {
-      await expect(overlay).toBeHidden({ timeout: 60000 });
+  await expect(page.locator('header')).toBeVisible({ timeout: 30000 });
+  await expect(page.getByTestId('sync-progress-overlay')).toBeHidden({ timeout: 60000 });
+
+  const hasStoredSave = await page.evaluate(async () => {
+    try {
+      const dbs = await window.indexedDB.databases?.();
+      if (dbs && !dbs.some((db) => db.name === 'SaveDB')) return false;
+      const db = await new Promise<IDBDatabase>((resolve, reject) => {
+        const req = indexedDB.open('SaveDB');
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+      if (!db.objectStoreNames.contains('saves')) {
+        db.close();
+        return false;
+      }
+      const exists = await new Promise<boolean>((resolve) => {
+        const tx = db.transaction('saves', 'readonly');
+        const req = tx.objectStore('saves').getKey('last_save_file');
+        req.onsuccess = () => resolve(req.result !== undefined);
+        req.onerror = () => resolve(false);
+      });
+      db.close();
+      return exists;
+    } catch {
+      return false;
     }
-  } catch {}
-  await page.waitForTimeout(1000);
+  });
+
+  if (hasStoredSave) {
+    await expect(page.locator('header').getByText(/TRNR/i).first()).toBeVisible({ timeout: 20000 });
+  }
 }
 
 export async function clearStorage(page: Page) {
-  await page.goto('.');
+  await ensureContextRoutes(page);
+
+  if (!page.url().endsWith(`/${SEED_PATH}`)) {
+    await page.goto(SEED_PATH);
+  }
+
   await page.evaluate(async () => {
     localStorage.clear();
     const databases = (await window.indexedDB.databases?.()) || [];
-    for (const db of databases) {
-      if (db.name && db.name !== 'PokeDB') window.indexedDB.deleteDatabase(db.name);
-    }
+    await Promise.all(
+      databases
+        .filter((db): db is IDBDatabaseInfo & { name: string } => Boolean(db.name) && db.name !== 'PokeDB')
+        .map(
+          (db) =>
+            new Promise<void>((resolve) => {
+              const req = window.indexedDB.deleteDatabase(db.name);
+              req.onsuccess = () => resolve();
+              req.onerror = () => resolve();
+              req.onblocked = () => resolve();
+            }),
+        ),
+    );
   });
-  await page.reload();
 }
 
 export const HEADER_TRAINER_NAME_REGEX =

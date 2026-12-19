@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test';
-import { initializeWithSave, waitForSync } from './test-utils';
+import { initializeWithSave } from './test-utils';
 
 test.describe('Tactical Base Components Visual Regression', () => {
   test.beforeEach(async ({ page }) => {
-    await initializeWithSave(page);
-    await page.goto('./?kitchen_sink=1');
-    await waitForSync(page);
-    await page.waitForTimeout(500);
+    await initializeWithSave(page, 'tests/fixtures/yellow.sav', './?kitchen_sink=1');
   });
 
   test('verifies TacticalBadge visual regression', async ({ page }) => {

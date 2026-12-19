@@ -26,4 +26,15 @@ describe('AsyncGeneratorPaginator', () => {
     result = await iterator.next();
     expect(result.done).toBe(true);
   });
+
+  it('should handle an empty async generator', async () => {
+    async function* emptyAsyncGen() {
+      // no-op
+    }
+
+    const paginator = new AsyncGeneratorPaginator(emptyAsyncGen);
+    const iterator = paginator.paginate({ pageSize: 2 });
+
+    expect((await iterator.next()).done).toBe(true);
+  });
 });

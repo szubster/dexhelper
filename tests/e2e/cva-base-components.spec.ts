@@ -1,16 +1,12 @@
 import { expect, test } from '@playwright/test';
-import { initializeWithSave, waitForSync } from './test-utils';
+import { initializeWithSave } from './test-utils';
 
 test.describe('CVA Base Components Visual Regression Tests', () => {
   test.beforeEach(async ({ page }) => {
-    await initializeWithSave(page);
+    await initializeWithSave(page, 'tests/fixtures/yellow.sav', './?kitchen_sink=1');
   });
 
   test('verifies TacticalBadge visual regression across variants', async ({ page }) => {
-    await page.goto('./?kitchen_sink=1');
-    await waitForSync(page);
-    await page.waitForTimeout(500);
-
     const badgePrimary = page.locator('#badge-primary');
     await expect(badgePrimary).toBeVisible();
     await expect(badgePrimary).toHaveScreenshot('tactical-badge-primary.png');
@@ -29,10 +25,6 @@ test.describe('CVA Base Components Visual Regression Tests', () => {
   });
 
   test('verifies TacticalButton visual regression across variants', async ({ page }) => {
-    await page.goto('./?kitchen_sink=1');
-    await waitForSync(page);
-    await page.waitForTimeout(500);
-
     const btnDefault = page.locator('#btn-default');
     await expect(btnDefault).toBeVisible();
     await expect(btnDefault).toHaveScreenshot('tactical-button-default.png');
@@ -51,10 +43,6 @@ test.describe('CVA Base Components Visual Regression Tests', () => {
   });
 
   test('verifies TacticalInput visual regression', async ({ page }) => {
-    await page.goto('./?kitchen_sink=1');
-    await waitForSync(page);
-    await page.waitForTimeout(500);
-
     const inputDefault = page.locator('#input-default');
     await expect(inputDefault).toBeVisible();
     await expect(inputDefault).toHaveScreenshot('tactical-input-default.png');

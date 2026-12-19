@@ -8,10 +8,11 @@ import { visualizer } from 'rollup-plugin-visualizer';
 import { defineConfig, type PluginOption } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   const sourceDir = path.resolve(import.meta.dirname, 'data/db');
   const isCloudflarePages = process.env['CF_PAGES'] === '1' || process.env['CF_PAGES'] === 'true';
   const isVitest = Boolean(process.env['VITEST']);
+  const isTestMode = isVitest || mode === 'test';
   const codecovToken = process.env['CODECOV_TOKEN'];
 
   const plugins: PluginOption[] = [
@@ -21,7 +22,7 @@ export default defineConfig(() => {
     }),
     react(),
     tailwindcss(),
-    !isVitest &&
+    !isTestMode &&
       VitePWA({
         registerType: 'autoUpdate',
         // PNGs are already matched by globPatterns below; avoid duplicating manifest icons in precache.

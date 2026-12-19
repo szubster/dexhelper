@@ -76,13 +76,12 @@ test.describe('Cloudflare R2 Offline-First Save Syncing', () => {
     });
 
     await page.goto('.');
+    await waitForSync(page);
 
-    // Simulate login
+    // Simulate login after initial empty hydration
     await page.evaluate(() => {
       localStorage.setItem('isLoggedIn', 'true');
     });
-
-    await waitForSync(page);
 
     // Upload a save file through the UI
     await expect(page.getByText(/\[ UPLOAD\.SYS \]/i)).toBeVisible();
@@ -270,10 +269,12 @@ test.describe('Cloudflare R2 Offline-First Save Syncing', () => {
       });
 
       await page.goto('.');
+      await waitForSync(page);
+      await expect(page.getByText(/\[ UPLOAD\.SYS \]/i)).toBeVisible();
+
       await page.evaluate(() => {
         localStorage.setItem('isLoggedIn', 'true');
       });
-      await waitForSync(page);
 
       const fileInput = page.locator('input[type="file"]').first();
       await fileInput.setInputFiles({
