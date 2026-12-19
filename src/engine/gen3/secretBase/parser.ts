@@ -1,4 +1,4 @@
-import { decodeGen12String, type Gen3SecretBasePartyMember } from '../../saveParser/parsers/common';
+import { decodeGen3String, type Gen3SecretBasePartyMember } from '../../saveParser/parsers/common';
 
 import {
   BATTLED_OWNER_TODAY_MASK,
@@ -104,7 +104,7 @@ export function parseSecretBaseRecord(view: DataView, offset: number) {
     const flags = view.getUint8(offset + FLAGS_OFFSET);
     const battledOwnerToday = (flags & BATTLED_OWNER_TODAY_MASK) !== FLAG_FALSE;
 
-    const trainerName = decodeGen12String(view, offset + TRAINER_NAME_OFFSET, TRAINER_NAME_LENGTH);
+    const trainerName = decodeGen3String(view, offset + TRAINER_NAME_OFFSET, TRAINER_NAME_LENGTH);
 
     // Read the 4 byte Trainer ID
     const trainerId = view.getUint32(offset + TRAINER_ID_OFFSET, true);

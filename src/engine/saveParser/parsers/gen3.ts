@@ -266,12 +266,11 @@ export const EV_SPATK_OFFSET = 0x04;
 export const EV_SPDEF_OFFSET = 0x05;
 
 export const GEN3_SECTION_DATA_SIZE = 0x0f80;
-export const GEN3_SECTION3_SAVEBLOCK1_BASE = GEN3_SECTION_DATA_SIZE * 2;
+export const GEN3_SAVE_BLOCK_1_SECTION_COUNT = 4;
+export const GEN3_SAVE_BLOCK_1_BUFFER_SIZE = GEN3_SECTION_DATA_SIZE * GEN3_SAVE_BLOCK_1_SECTION_COUNT;
 
 export const TV_SHOWS_OFFSET = 0x27cc;
 export const TV_SHOWS_OFFSET_RS = 0x2738;
-export const TV_SHOWS_SECTION3_OFFSET_EMERALD = TV_SHOWS_OFFSET - GEN3_SECTION3_SAVEBLOCK1_BASE;
-export const TV_SHOWS_SECTION3_OFFSET_RS = TV_SHOWS_OFFSET_RS - GEN3_SECTION3_SAVEBLOCK1_BASE;
 export const TV_SHOWS_COUNT = 25;
 export const TVSHOW_STRUCT_SIZE = 36;
 export const TV_SHOW_KIND_OFFSET = 0x00;
@@ -297,8 +296,6 @@ export const OUTBREAK_LANGUAGE_OFFSET = 0x18;
 
 export const POKE_NEWS_OFFSET = 0x2b50;
 export const POKE_NEWS_OFFSET_RS = 0x2abc;
-export const POKE_NEWS_SECTION3_OFFSET_EMERALD = POKE_NEWS_OFFSET - GEN3_SECTION3_SAVEBLOCK1_BASE;
-export const POKE_NEWS_SECTION3_OFFSET_RS = POKE_NEWS_OFFSET_RS - GEN3_SECTION3_SAVEBLOCK1_BASE;
 export const POKE_NEWS_COUNT = 16;
 export const POKE_NEWS_SIZE = 4;
 export const POKE_NEWS_KIND_OFFSET = 0x00;
@@ -809,6 +806,37 @@ function extractGen3GameVersion(view: DataView, section0Offset: number): GameVer
   if (code === 0) return 'ruby';
   if (code === 1) return 'firered';
   return 'emerald';
+}
+
+/**
+ * Reconstructs the contiguous logical SaveBlock1 buffer from Gen 3 save sections 1 through 4.
+ *
+ * Each section carries 3968 bytes (`0x0f80`) of SaveBlock1 payload, yielding a 15,872-byte
+ * (`0x3e00`) contiguous buffer covering logical offsets `0x0000` through `0x3dff`.
+ *
+ * @param view - The raw save file DataView.
+ * @returns A Uint8Array containing the stitched SaveBlock1 payload.
+ * @throws Error if any SaveBlock1 section (1–4) is missing or out of bounds.
+ */
+export function parseGen3SaveBlock1Buffer(view: DataView): Uint8Array {
+  try {
+    const saveBlock1Buffer = new Uint8Array(GEN3_SAVE_BLOCK_1_BUFFER_SIZE);
+    let writeOffset = 0;
+
+    for (let sectionId = 1; sectionId <= GEN3_SAVE_BLOCK_1_SECTION_COUNT; sectionId++) {
+      const sectionOffset = getLatestSectionOffset(view, sectionId);
+      for (let i = 0; i < GEN3_SECTION_DATA_SIZE; i++) {
+        saveBlock1Buffer[writeOffset++] = view.getUint8(sectionOffset + i);
+      }
+    }
+
+    return saveBlock1Buffer;
+  } catch (error) {
+    if (error instanceof RangeError) {
+      throw new Error('The save file is corrupted or incomplete.');
+    }
+    throw error;
+  }
 }
 
 export function parseGen3PCBuffer(view: DataView): Uint8Array {
@@ -1692,12 +1720,11 @@ export function parseGen3SecretBases(
   saveBlock1Offset: number,
   gameVersion: GameVersion,
 ): Gen3SecretBase[] {
-  let baseOffset = saveBlock1Offset;
-  if (gameVersion === 'emerald') {
-    baseOffset += SECRET_BASE_OFFSET_EMERALD;
-  } else {
-    baseOffset += SECRET_BASE_OFFSET_RS; // Defaulting to RS offset for ruby/sapphire and unknown since FRLG doesn't use secret bases in the same way.
+  if (!isHoennVersion(gameVersion)) {
+    return [];
   }
+  const baseOffset =
+    saveBlock1Offset + (gameVersion === 'emerald' ? SECRET_BASE_OFFSET_EMERALD : SECRET_BASE_OFFSET_RS);
 
   try {
     const secretBases: Gen3SecretBase[] = [];
@@ -1816,12 +1843,13 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       throw new RangeError('Out of bounds during block scan');
     }
 
-    let section1Offset: number;
+    let saveBlock1Buffer: Uint8Array;
     try {
-      section1Offset = getLatestSectionOffset(view, 1);
+      saveBlock1Buffer = parseGen3SaveBlock1Buffer(view);
     } catch {
       throw new RangeError('Out of bounds during block scan');
     }
+    const saveBlock1View = new DataView(saveBlock1Buffer.buffer);
 
     let section0Offset: number;
     let gameVersion: GameVersion;
@@ -1832,15 +1860,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       throw new RangeError('Out of bounds during block scan');
     }
 
-    let section3Offset: number;
-    try {
-      section3Offset = getLatestSectionOffset(view, 3);
-    } catch {
-      // Ignored for older Gen 3 games if necessary, or let it fail gracefully
-      section3Offset = -1;
-    }
-
-    const gen3BerryPatches = parseGen3BerryTrees(view, section1Offset).map((t, index) => ({
+    const gen3BerryPatches = parseGen3BerryTrees(saveBlock1View, 0).map((t, index) => ({
       ...t,
       growthStopped: !!t.growthStopped,
       isWateredStage1: !!t.isWateredStage1,
@@ -1849,49 +1869,47 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       isWateredStage4: !!t.isWateredStage4,
       locationName: BERRY_TREE_LOCATIONS[index] || 'Unknown Location',
     }));
-    const gen3SecretBases = parseGen3SecretBases(view, section1Offset, gameVersion);
-    const gen3StaticEncounters = extractGen3StaticEncounterFlags(view, gameVersion, section1Offset);
+    const gen3SecretBases = parseGen3SecretBases(saveBlock1View, 0, gameVersion);
+    const gen3StaticEncounters = extractGen3StaticEncounterFlags(saveBlock1View, gameVersion, 0);
 
     const isHoenn = isHoennVersion(gameVersion);
 
-    const gen3Pokeblocks = parseGen3Pokeblocks(view, section1Offset, gameVersion);
+    const gen3Pokeblocks = parseGen3Pokeblocks(saveBlock1View, 0, gameVersion);
     let gen3PokeNews: Gen3PokeNews[] | undefined;
     let gen3TVShows: Gen3TVShow[] | undefined;
     let gen3MixRecords: Gen3MixRecord[] | undefined;
     let gen3ActiveSwarm: Gen3ActiveSwarm | undefined;
 
-    if (isHoenn && section3Offset !== -1) {
-      const tvShowsOffset =
-        section3Offset + (gameVersion === 'emerald' ? TV_SHOWS_SECTION3_OFFSET_EMERALD : TV_SHOWS_SECTION3_OFFSET_RS);
-      const pokeNewsRelativeOffset =
-        gameVersion === 'emerald' ? POKE_NEWS_SECTION3_OFFSET_EMERALD : POKE_NEWS_SECTION3_OFFSET_RS;
+    if (isHoenn) {
+      const tvShowsOffset = gameVersion === 'emerald' ? TV_SHOWS_OFFSET : TV_SHOWS_OFFSET_RS;
+      const pokeNewsOffset = gameVersion === 'emerald' ? POKE_NEWS_OFFSET : POKE_NEWS_OFFSET_RS;
 
-      gen3PokeNews = parseGen3PokeNews(view, section3Offset, pokeNewsRelativeOffset);
-      gen3TVShows = parseGen3TVBlock(view, tvShowsOffset).filter((show) => show.kind !== 0);
-      gen3MixRecords = parseGen3MixRecords(view, tvShowsOffset);
-      gen3ActiveSwarm = parseGen3ActiveSwarm(view, tvShowsOffset);
+      gen3PokeNews = parseGen3PokeNews(saveBlock1View, 0, pokeNewsOffset);
+      gen3TVShows = parseGen3TVBlock(saveBlock1View, tvShowsOffset).filter((show) => show.kind !== 0);
+      gen3MixRecords = parseGen3MixRecords(saveBlock1View, tvShowsOffset);
+      gen3ActiveSwarm = parseGen3ActiveSwarm(saveBlock1View, tvShowsOffset);
     }
-    const gen3VolcanicAsh = parseGen3VolcanicAsh(view, section1Offset, gameVersion);
+    const gen3VolcanicAsh = parseGen3VolcanicAsh(saveBlock1View, 0, gameVersion);
     let gen3WeatherAnomaly: import('../gen3/weatherAnomaly/types').Gen3WeatherAnomaly | undefined;
     try {
-      gen3WeatherAnomaly = extractWeatherAnomaly(view, section1Offset);
+      gen3WeatherAnomaly = extractWeatherAnomaly(saveBlock1View, 0);
     } catch {
       // ignore error
     }
-    const gen3EventItems = parseGen3EventItems(view, section1Offset, gameVersion);
+    const gen3EventItems = parseGen3EventItems(saveBlock1View, 0, gameVersion);
     let gen3Daycare: import('./common').Gen3DaycareData | undefined;
     try {
-      gen3Daycare = parseGen3Daycare(view, section1Offset, gameVersion);
+      gen3Daycare = parseGen3Daycare(saveBlock1View, 0, gameVersion);
     } catch {
       // ignore error
     }
 
-    const narrative = parseGen3NarrativeFlags(view, section1Offset, gameVersion);
-    const missedItems = parseGen3MissedItemsAndMilestones(view, section1Offset, gameVersion);
+    const narrative = parseGen3NarrativeFlags(saveBlock1View, 0, gameVersion);
+    const missedItems = parseGen3MissedItemsAndMilestones(saveBlock1View, 0, gameVersion);
 
     const roamingLegendaries = [];
     try {
-      const roamer = parseGen3Roamer(view, section1Offset, gameVersion);
+      const roamer = parseGen3Roamer(saveBlock1View, 0, gameVersion);
       if (roamer?.isActive) {
         roamingLegendaries.push({
           speciesId: roamer.speciesId,
@@ -1930,34 +1948,34 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
 
     if (gameVersion === 'emerald') {
       try {
-        gen3MoveTutors = parseGen3EmeraldMoveTutors(view, section1Offset);
+        gen3MoveTutors = parseGen3EmeraldMoveTutors(saveBlock1View, 0);
       } catch {
         // Ignored
       }
       try {
-        gen3NPCTrades = parseGen3RSENPCTrades(view, section1Offset);
+        gen3NPCTrades = parseGen3RSENPCTrades(saveBlock1View, 0);
       } catch {
         // Ignored
       }
     } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
       try {
-        gen3NPCTrades = parseGen3RSENPCTrades(view, section1Offset);
+        gen3NPCTrades = parseGen3RSENPCTrades(saveBlock1View, 0);
       } catch {
         // Ignored
       }
     } else if (gameVersion === 'firered' || gameVersion === 'leafgreen') {
       try {
-        gen3MoveTutors = parseGen3FRLGMoveTutors(view, section1Offset);
+        gen3MoveTutors = parseGen3FRLGMoveTutors(saveBlock1View, 0);
       } catch {
         // Ignored
       }
       try {
-        gen3NPCTrades = parseGen3FRLGNPCTrades(view, section1Offset);
+        gen3NPCTrades = parseGen3FRLGNPCTrades(saveBlock1View, 0);
       } catch {
         // Ignored
       }
       try {
-        gen3FameChecker = parseGen3FameChecker(view, section1Offset);
+        gen3FameChecker = parseGen3FameChecker(saveBlock1View, 0);
       } catch {
         // Ignored
       }
@@ -1970,7 +1988,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
         // Ignored if missing or corrupted, allowing the rest of the save to load
       }
       try {
-        gen3BattleFrontierSymbols = parseGen3BattleFrontierSymbols(view, section1Offset);
+        gen3BattleFrontierSymbols = parseGen3BattleFrontierSymbols(saveBlock1View, 0);
       } catch {
         // Ignored if missing or corrupted, allowing the rest of the save to load
       }
@@ -1994,7 +2012,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
     let gen3FeebasSeed: number | undefined;
     if (gameVersion === 'ruby' || gameVersion === 'sapphire' || gameVersion === 'emerald') {
       try {
-        gen3FeebasSeed = extractFeebasSeed(view, gameVersion, section1Offset);
+        gen3FeebasSeed = extractFeebasSeed(saveBlock1View, gameVersion, 0);
       } catch {
         // Ignored
       }
@@ -2011,8 +2029,8 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       gameVersion === 'leafgreen'
     ) {
       try {
-        gen3TrainerDefeatFlags = parseGen3TrainerDefeatFlags(view, section1Offset, gameVersion);
-        gen3TrainerRematchFlags = parseGen3TrainerRematchFlags(view, section1Offset, gameVersion);
+        gen3TrainerDefeatFlags = parseGen3TrainerDefeatFlags(saveBlock1View, 0, gameVersion);
+        gen3TrainerRematchFlags = parseGen3TrainerRematchFlags(saveBlock1View, 0, gameVersion);
       } catch {
         // Ignored
       }
@@ -2020,13 +2038,13 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
 
     const { trainerId, secretId } = parseGen3TrainerId(view, section0Offset);
     const securityKey = parseGen3SecurityKey(view, section0Offset, gameVersion);
-    const gen3ShoalItems = isHoenn ? parseGen3ShoalItems(view, section1Offset, gameVersion, securityKey) : undefined;
-    const gen3TMHMs = parseGen3TMHMs(view, section1Offset, gameVersion, securityKey);
-    const gen3Berries = parseGen3BerryPouch(view, section1Offset, gameVersion, securityKey);
-    const inventory = parseGen3Inventory(view, section1Offset, gameVersion, securityKey);
+    const gen3ShoalItems = isHoenn ? parseGen3ShoalItems(saveBlock1View, 0, gameVersion, securityKey) : undefined;
+    const gen3TMHMs = parseGen3TMHMs(saveBlock1View, 0, gameVersion, securityKey);
+    const gen3Berries = parseGen3BerryPouch(saveBlock1View, 0, gameVersion, securityKey);
+    const inventory = parseGen3Inventory(saveBlock1View, 0, gameVersion, securityKey);
 
-    const gen3TMEventFlags = parseGen3TMEventFlags(view, section1Offset, gameVersion);
-    const gen3MatchCall = parseGen3MatchCall(view, section1Offset, section2Offset, gameVersion);
+    const gen3TMEventFlags = parseGen3TMEventFlags(saveBlock1View, 0, gameVersion);
+    const gen3MatchCall = parseGen3MatchCall(saveBlock1View, 0, GEN3_SECTION_DATA_SIZE, gameVersion);
 
     let gameStatsOffset = GEN3_GAME_STATS_OFFSET_RS;
     if (gameVersion === 'emerald') gameStatsOffset = GEN3_GAME_STATS_OFFSET_EMERALD;
@@ -2034,8 +2052,8 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
 
     let hallOfFameCount = 0;
     try {
-      hallOfFameCount = view.getUint32(
-        section1Offset + gameStatsOffset + GAME_STAT_ENTERED_HOF_ID * BYTES_PER_GAME_STAT,
+      hallOfFameCount = saveBlock1View.getUint32(
+        gameStatsOffset + GAME_STAT_ENTERED_HOF_ID * BYTES_PER_GAME_STAT,
         true,
       );
     } catch (error) {
@@ -2065,10 +2083,9 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
     );
 
     let hasContestMaster = false;
-    const version = gameVersion;
-    if (section3Offset !== -1 && (version === 'ruby' || version === 'sapphire' || version === 'emerald')) {
+    if (isHoenn) {
       try {
-        hasContestMaster = parseGen3ContestMaster(view, section3Offset);
+        hasContestMaster = parseGen3ContestMaster(saveBlock1View, GEN3_SECTION_DATA_SIZE * 2);
       } catch {
         // Ignored
       }
@@ -2113,7 +2130,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
     const partyDetails: PokemonInstance[] = [];
     const partySpindas: Gen3Spinda[] = [];
 
-    for (const { speciesId, partyDetail, gen3Spinda } of iterateGen3Party(view, section1Offset, gameVersion)) {
+    for (const { speciesId, partyDetail, gen3Spinda } of iterateGen3Party(saveBlock1View, 0, gameVersion)) {
       party.push(speciesId);
       partyDetails.push(partyDetail);
       if (gen3Spinda) {
@@ -2176,7 +2193,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       gen3TMHMs,
       gen3TMEventFlags,
       ...(gen3Pokeblocks ? { gen3Pokeblocks } : {}),
-      gen3TrickHouse: parseTrickHouse(view, section1Offset),
+      gen3TrickHouse: parseTrickHouse(saveBlock1View, 0),
       ...(gen3WeatherAnomaly ? { gen3WeatherAnomaly } : {}),
       ...(gen3MatchCall ? { gen3MatchCall } : {}),
       gen3NarrativeFlags: narrative.flags,
@@ -2227,7 +2244,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
     }
 
     try {
-      const gen3MysteryGift = parseGen3MysteryGift(view, section1Offset, gameVersion);
+      const gen3MysteryGift = parseGen3MysteryGift(saveBlock1View, 0, gameVersion);
       result.gen3MysteryGift = gen3MysteryGift;
     } catch {
       // Ignored

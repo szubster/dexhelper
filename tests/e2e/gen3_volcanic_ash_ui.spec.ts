@@ -1,5 +1,15 @@
 import { expect, test } from '@playwright/test';
+import {
+  GEN3_ASH_VAR_RELATIVE_OFFSET,
+  GEN3_EMERALD_VARS_OFFSET,
+  GEN3_RS_VARS_OFFSET,
+} from '../../src/engine/saveParser/parsers/gen3';
+import { patchGen3Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave } from './test-utils';
+
+function u16le(value: number): [number, number] {
+  return [value & 0xff, (value >> 8) & 0xff];
+}
 
 test.describe('Gen 3 Volcanic Ash UI', () => {
   test.beforeEach(async ({ page }) => {
@@ -7,30 +17,36 @@ test.describe('Gen 3 Volcanic Ash UI', () => {
   });
 
   test('should render Volcanic Ash count when present in Gen 3 save in assistant view', async ({ page }) => {
-    await initializeWithSave(page, 'tests/fixtures/emerald.sav');
+    const patched = patchGen3Save('tests/fixtures/emerald.sav', {
+      gameVersion: 'emerald',
+      saveBlock1Writes: [
+        { logicalOffset: GEN3_EMERALD_VARS_OFFSET + GEN3_ASH_VAR_RELATIVE_OFFSET, bytes: u16le(8500) },
+      ],
+    });
+    await initializeWithSave(page, patched);
 
-    // Explicitly navigate by click if mobile, or just go to URL
     await page.goto('./assistant');
 
     await expect(page.getByText(/AI Assistant/i)).toBeVisible();
 
-    // Toggle debug mode
     await page.getByRole('button', { name: /Toggle Debug Mode/i }).click();
 
-    // Verify ash count
     await expect(page.getByText('ASH.CNT')).toBeVisible();
     await expect(page.getByText('Volcanic Ash')).toBeVisible();
-    await expect(page.getByText('49155')).toBeVisible();
+    await expect(page.getByText('8500')).toBeVisible();
   });
 
   test('should not crash if volcanic ash is 0 in assistant view', async ({ page, isMobile }) => {
-    await initializeWithSave(page, 'tests/fixtures/ruby-vithuang.sav');
+    const patched = patchGen3Save('tests/fixtures/ruby-vithuang.sav', {
+      gameVersion: 'ruby',
+      saveBlock1Writes: [{ logicalOffset: GEN3_RS_VARS_OFFSET + GEN3_ASH_VAR_RELATIVE_OFFSET, bytes: u16le(0) }],
+    });
+    await initializeWithSave(page, patched);
     await page.goto('./assistant');
 
     await expect(page.getByText(/AI Assistant/i)).toBeVisible();
 
     if (isMobile) {
-      // Need to use dispatchEvent('click') for headless clicks on mobile viewports for some elements to avoid flakiness
       await page.getByRole('button', { name: /Toggle Debug Mode/i }).dispatchEvent('click');
     } else {
       await page.getByRole('button', { name: /Toggle Debug Mode/i }).click();
@@ -42,37 +58,41 @@ test.describe('Gen 3 Volcanic Ash UI', () => {
   });
 
   test('should render Volcanic Ash Tracker in dashboard with craftable items', async ({ page }) => {
-    await initializeWithSave(page, 'tests/fixtures/emerald.sav');
+    const patched = patchGen3Save('tests/fixtures/emerald.sav', {
+      gameVersion: 'emerald',
+      saveBlock1Writes: [
+        { logicalOffset: GEN3_EMERALD_VARS_OFFSET + GEN3_ASH_VAR_RELATIVE_OFFSET, bytes: u16le(8500) },
+      ],
+    });
+    await initializeWithSave(page, patched);
 
     await page.goto('./dashboard');
 
     await expect(page.getByText('VOLCANIC ASH TRACKER')).toBeVisible();
 
-    // Check ash count
-    await expect(page.getByTestId('ash-count')).toHaveText('49,155');
+    await expect(page.getByTestId('ash-count')).toHaveText('8,500');
 
-    // With 49,155 ash, all items should be craftable.
-    // The "Need X" text should NOT be present.
+    // With 8,500 ash, all items (max 8,000 for Pretty Desk) are craftable
     await expect(page.getByText(/Need \d+/i)).toBeHidden();
 
-    // Check that craftable items are displayed
     await expect(page.getByText('Blue Flute', { exact: true })).toBeVisible();
     await expect(page.getByText('Pretty Desk', { exact: true })).toBeVisible();
   });
 
   test('should correctly show uncraftable items if volcanic ash is low', async ({ page }) => {
-    // ruby-vithuang.sav has 0 ash
-    await initializeWithSave(page, 'tests/fixtures/ruby-vithuang.sav');
+    const patched = patchGen3Save('tests/fixtures/ruby-vithuang.sav', {
+      gameVersion: 'ruby',
+      saveBlock1Writes: [{ logicalOffset: GEN3_RS_VARS_OFFSET + GEN3_ASH_VAR_RELATIVE_OFFSET, bytes: u16le(0) }],
+    });
+    await initializeWithSave(page, patched);
 
     await page.goto('./dashboard');
 
     await expect(page.getByText('VOLCANIC ASH TRACKER')).toBeVisible();
 
-    // Check ash count
     await expect(page.getByTestId('ash-count')).toHaveText('0');
 
-    // "Need X" text should be present since ash is 0
-    await expect(page.getByText('Need 250')).toBeVisible(); // Blue flute is 250
-    await expect(page.getByText('Need 8000')).toBeVisible(); // Pretty desk is 8000
+    await expect(page.getByText('Need 250')).toBeVisible(); // Blue Flute is 250
+    await expect(page.getByText('Need 8000')).toBeVisible(); // Pretty Desk is 8000
   });
 });

@@ -3,8 +3,8 @@ import {
   ITEM_SHOAL_SALT,
   ITEM_SHOAL_SHELL,
   ITEMS_POCKET_OFFSET_RS,
-  POKE_NEWS_SECTION3_OFFSET_RS,
-  TV_SHOWS_SECTION3_OFFSET_RS,
+  POKE_NEWS_OFFSET_RS,
+  TV_SHOWS_OFFSET_RS,
   TVSHOW_MASS_OUTBREAK,
 } from '../../../src/engine/saveParser/parsers/gen3';
 import { patchGen3Save } from '../../helpers/savPatcher';
@@ -38,10 +38,10 @@ function buildPatchedHoennSwarmAndShoalSave(): Uint8Array {
 
   return patchGen3Save('tests/fixtures/ruby-vithuang-2.sav', {
     gameVersion: 'ruby',
-    sectionWrites: [
-      { sectionId: 1, offsetInSection: ITEMS_POCKET_OFFSET_RS, bytes: items },
-      { sectionId: 3, offsetInSection: TV_SHOWS_SECTION3_OFFSET_RS, bytes: swarmSlot },
-      { sectionId: 3, offsetInSection: POKE_NEWS_SECTION3_OFFSET_RS, bytes: [1, 2, 0, 0] },
+    saveBlock1Writes: [
+      { logicalOffset: ITEMS_POCKET_OFFSET_RS, bytes: items },
+      { logicalOffset: TV_SHOWS_OFFSET_RS, bytes: swarmSlot },
+      { logicalOffset: POKE_NEWS_OFFSET_RS, bytes: [1, 2, 0, 0] },
     ],
   });
 }
