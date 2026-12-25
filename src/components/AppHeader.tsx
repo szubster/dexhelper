@@ -34,7 +34,7 @@ export function AppHeader({
     return total > 0 ? (securedIds.size / total) * 100 : 0;
   }, [saveData]);
   return (
-    <header className="sticky top-0 z-50 flex w-full flex-col border-b-[6px] border-dashed border-[var(--theme-primary)]/40 bg-black px-4 py-3 shadow-[0_20px_50px_rgba(0,0,0,0.8)] lg:flex-row lg:items-center lg:justify-between lg:px-8">
+    <header className="sticky top-0 z-50 flex w-full flex-col gap-3 border-b-[6px] border-dashed border-[var(--theme-primary)]/40 bg-black px-4 py-3 shadow-[0_20px_50px_rgba(0,0,0,0.8)] lg:gap-2.5 lg:px-6 lg:py-2.5">
       {/* Heavy Hazard Stripes Lip */}
       <div
         className="absolute top-0 right-0 left-0 h-2 opacity-80"
@@ -46,16 +46,17 @@ export function AppHeader({
       {/* Top hardware lip & scanline background */}
       <div className="absolute top-2 right-0 left-0 h-[2px] bg-[var(--theme-primary)]/60" />
       <ScanlineOverlay opacityClass="opacity-20" />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[var(--theme-primary)]/10 to-transparent" />
-
-      {/* Raw text watermark */}
-      <div className="pointer-events-none absolute top-4 left-1/2 -translate-x-1/2 font-mono text-[80px] tracking-[0.5em] whitespace-nowrap text-white/5 uppercase opacity-30 blur-[2px]">
-        DIAGNOSTIC CONSOLE ACTIVE
+      <div className="pointer-events-none absolute inset-0 overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-b from-[var(--theme-primary)]/10 to-transparent" />
+        {/* Raw text watermark */}
+        <div className="absolute top-4 left-1/2 -translate-x-1/2 font-mono text-[80px] tracking-[0.5em] whitespace-nowrap text-white/5 uppercase opacity-30 blur-[2px]">
+          DIAGNOSTIC CONSOLE ACTIVE
+        </div>
       </div>
 
-      <div className="relative z-10 flex w-full items-center justify-between gap-8 lg:w-auto">
+      <div className="relative z-10 flex w-full flex-wrap items-center justify-between gap-3">
         <Link to="/" className="focus-visible:tactical-focus relative flex items-center gap-4 rounded-none p-1">
-          <div className="group relative flex items-center gap-4 border border-[var(--theme-primary)]/40 bg-zinc-950 p-3 shadow-[inset_0_0_20px_rgba(var(--theme-primary-rgb),0.1)]">
+          <div className="group relative flex items-center gap-4 border border-[var(--theme-primary)]/40 bg-zinc-950 p-3 shadow-[inset_0_0_20px_rgba(var(--theme-primary-rgb),0.1)] lg:px-3 lg:py-2">
             <CornerCrosshairs className="h-3 w-3 border-[var(--theme-primary)]" thickness={2} />
 
             <div className="slide-in-from-left-4 fade-in animate-in flex items-center gap-4 duration-500">
@@ -83,52 +84,52 @@ export function AppHeader({
           </div>
         </Link>
 
-        {/* Desktop Navigation (Segmented Terminal Matrix) */}
-        {saveData && (
-          <nav className="relative mt-4 hidden lg:mt-0 lg:flex lg:flex-1 lg:justify-center">
-            {/* Structural bracket for nav */}
-            <div className="absolute -top-3 left-1/2 -translate-x-1/2 font-mono text-[8px] tracking-[0.4em] text-[var(--theme-primary)]/60">
-              [ DOWNLINK / UPLINK ]
-            </div>
-            <div className="flex border-2 border-dashed border-zinc-800 bg-zinc-950/80 shadow-2xl">
-              <NavigationTab to="/" icon={<LayoutGrid size={14} />} label="SYS.DEX" />
-              <NavigationTab to="/box-analyzer" icon={<Network size={14} />} label="SYS.ANLZ" />
-              <NavigationTab to="/storage" icon={<Database size={14} />} label="SYS.STRG" />
-              <NavigationTab to="/assistant" icon={<Sparkles size={14} />} label="SYS.ASST" />
-              {(saveData.generation === 3 || saveData.generation === 2) && (
-                <NavigationTab to="/dashboard" icon={<Swords size={14} />} label="SYS.DASH" />
-              )}
-              {saveData.generation === 3 && (
-                <>
-                  <NavigationTab to="/safari-zone" icon={<Swords size={14} />} label="SYS.SAFARI" />
-                  <NavigationTab to="/gen3-dashboard" icon={<LayoutGrid size={14} />} label="SYS.G3DB" />
-                  {/* @ts-expect-error: Acceptance Criteria explicit constraint mandates relative path */}
-                  <NavigationTab to="./rematch" icon={<Swords size={14} />} label="SYS.RMTCH" />
-                </>
-              )}
-            </div>
-          </nav>
+        {saveData ? (
+          <div className="flex w-full flex-wrap items-center justify-between gap-3 border-t border-dashed border-zinc-800 pt-3 lg:w-auto lg:justify-end lg:border-t-0 lg:pt-0">
+            {/* Dense Telemetry Data Matrix */}
+            <TelemetryMatrix saveData={saveData} progressPercentage={progressPercentage} />
+
+            <SystemControls
+              effectiveVersion={effectiveVersion}
+              syncStatus={syncStatus}
+              hasStoredHandle={hasStoredHandle}
+              setIsVersionModalOpen={setIsVersionModalOpen}
+              setIsSettingsOpen={setIsSettingsOpen}
+              resumeSync={resumeSync}
+              requestSync={requestSync}
+              handleFileUpload={handleFileUpload}
+            />
+          </div>
+        ) : (
+          <OfflineControls requestSync={requestSync} handleFileUpload={handleFileUpload} />
         )}
       </div>
 
-      {saveData ? (
-        <div className="mt-4 flex w-full flex-wrap items-center justify-between gap-4 border-t border-dashed border-zinc-800 pt-4 lg:mt-0 lg:w-auto lg:border-t-0 lg:pt-0">
-          {/* Dense Telemetry Data Matrix */}
-          <TelemetryMatrix saveData={saveData} progressPercentage={progressPercentage} />
-
-          <SystemControls
-            effectiveVersion={effectiveVersion}
-            syncStatus={syncStatus}
-            hasStoredHandle={hasStoredHandle}
-            setIsVersionModalOpen={setIsVersionModalOpen}
-            setIsSettingsOpen={setIsSettingsOpen}
-            resumeSync={resumeSync}
-            requestSync={requestSync}
-            handleFileUpload={handleFileUpload}
-          />
-        </div>
-      ) : (
-        <OfflineControls requestSync={requestSync} handleFileUpload={handleFileUpload} />
+      {/* Desktop Navigation (Dedicated Full-Width Command Deck) */}
+      {saveData && (
+        <nav className="relative z-10 hidden w-full border-t border-dashed border-zinc-800/80 pt-2.5 lg:block">
+          {/* Structural bracket for nav */}
+          <div className="pointer-events-none absolute -top-1.5 left-1/2 -translate-x-1/2 bg-black px-2 font-mono text-[8px] tracking-[0.35em] whitespace-nowrap text-[var(--theme-primary)]/60">
+            [ DOWNLINK / UPLINK ]
+          </div>
+          <div className="flex w-full flex-wrap items-stretch justify-center border border-dashed border-zinc-800 bg-zinc-950/80 shadow-2xl">
+            <NavigationTab to="/" icon={<LayoutGrid size={14} />} label="SYS.DEX" />
+            <NavigationTab to="/box-analyzer" icon={<Network size={14} />} label="SYS.ANLZ" />
+            <NavigationTab to="/storage" icon={<Database size={14} />} label="SYS.STRG" />
+            <NavigationTab to="/assistant" icon={<Sparkles size={14} />} label="SYS.ASST" />
+            {(saveData.generation === 3 || saveData.generation === 2) && (
+              <NavigationTab to="/dashboard" icon={<Swords size={14} />} label="SYS.DASH" />
+            )}
+            {saveData.generation === 3 && (
+              <>
+                <NavigationTab to="/safari-zone" icon={<Swords size={14} />} label="SYS.SAFARI" />
+                <NavigationTab to="/gen3-dashboard" icon={<LayoutGrid size={14} />} label="SYS.G3DB" />
+                {/* @ts-expect-error: Acceptance Criteria explicit constraint mandates relative path */}
+                <NavigationTab to="./rematch" icon={<Swords size={14} />} label="SYS.RMTCH" />
+              </>
+            )}
+          </div>
+        </nav>
       )}
     </header>
   );

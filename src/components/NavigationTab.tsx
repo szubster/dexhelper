@@ -22,10 +22,10 @@ export function NavigationTab({ icon, label, ...props }: NavigationTabProps) {
       inactiveProps={{
         className: 'border-zinc-800 text-zinc-500 bg-black/60 hover:text-zinc-300 hover:bg-zinc-900',
       }}
-      className="group focus-visible:tactical-focus relative flex flex-col items-center gap-1 border-t border-r border-l border-dashed px-4 py-3 font-mono text-[10px] font-black tracking-wider uppercase transition-all xl:px-6 xl:tracking-[0.2em]"
+      className="group focus-visible:tactical-focus relative flex min-w-fit flex-1 items-center justify-center gap-1 border border-dashed px-2 py-2 font-mono text-[10px] font-black tracking-normal uppercase transition-all xl:gap-1.5 xl:px-4 xl:tracking-[0.15em]"
     >
       <CornerCrosshairs className="h-1 w-1 border-current opacity-50" />
-      <div className="mb-1">{icon}</div>
+      <div className="shrink-0">{icon}</div>
       <span className="whitespace-nowrap">
         <span aria-hidden="true">[ </span>
         {label}
