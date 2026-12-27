@@ -9,34 +9,40 @@ test.describe('PokedexGrid Virtualization', () => {
   });
 
   test('should render cards within the viewport', async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (exception) => errors.push(exception));
+
     const gridModel = new PokedexGridModel(page);
     await gridModel.waitForGridToLoad();
 
     // Check first card is visible
     await gridModel.expectCardToBeVisible(1);
 
-    // Since it is virtualized, card 151 shouldn't be in the DOM initially
-    const lastCard = gridModel.getPokemonCard(151);
-    await expect(lastCard).not.toBeAttached();
+    // Since it is virtualized (overscan: 2), card 151 shouldn't be in the DOM initially
+    await expect(gridModel.getPokemonCard(151)).not.toBeAttached();
+    const initialCount = await gridModel.pokemonCards.count();
+    expect(initialCount).toBeGreaterThan(0);
+    expect(initialCount).toBeLessThan(151);
+
+    expect(errors).toEqual([]);
   });
 
   test('should render subsequent cards when scrolling down', async ({ page }) => {
+    const errors: Error[] = [];
+    page.on('pageerror', (exception) => errors.push(exception));
+
     const gridModel = new PokedexGridModel(page);
     await gridModel.waitForGridToLoad();
 
-    // The grid might take a moment to calculate sizes
-    await page.waitForTimeout(500);
-
-    // Scroll down to the bottom
+    // Scroll down to the bottom using the real scroll container
     await gridModel.scrollToBottom();
 
-    await expect(async () => {
-      const lastCard = gridModel.getPokemonCard(151);
-      await expect(lastCard).toBeVisible({ timeout: 1000 });
-    }).toPass({ timeout: 5000 });
+    await expect(gridModel.getPokemonCard(151)).toBeVisible({ timeout: 5000 });
+    await expect(gridModel.getPokemonCard(1)).not.toBeAttached();
+    const bottomCount = await gridModel.pokemonCards.count();
+    expect(bottomCount).toBeGreaterThan(0);
+    expect(bottomCount).toBeLessThan(151);
 
-    // And first card shouldn't be attached to DOM anymore
-    const firstCard = gridModel.getPokemonCard(1);
-    await expect(firstCard).not.toBeAttached();
+    expect(errors).toEqual([]);
   });
 });

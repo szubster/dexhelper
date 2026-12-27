@@ -2,19 +2,10 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 export class PokedexGridModel {
   readonly page: Page;
-  readonly gridContainer: Locator;
   readonly pokemonCards: Locator;
 
   constructor(page: Page) {
     this.page = page;
-    // Assuming a semantic locator for the grid container itself if possible,
-    // otherwise we might not strictly need one if we just target the cards.
-    // We'll add a generic one and specific card locators.
-    this.gridContainer = page
-      .getByRole('grid', { name: /pokedex/i })
-      .first()
-      .or(page.locator('.pokedex-grid').first())
-      .first();
     this.pokemonCards = page.getByTestId('pokedex-card');
   }
 
@@ -54,27 +45,16 @@ export class PokedexGridModel {
   }
 
   /**
-   * Scrolls to the bottom of the grid or page to trigger lazy loading.
+   * Scrolls to the bottom of the virtualized grid scroll container.
    */
   async scrollToBottom() {
     const customScrollbar = this.page.locator('.custom-scrollbar').first();
     if (await customScrollbar.isVisible()) {
       await customScrollbar.evaluate((node) => {
-        node.scrollTo(0, node.scrollHeight);
-      });
-      await this.page.evaluate(() => {
-        const sc = document.querySelector('.custom-scrollbar');
-        if (sc) {
-          // Fake a window scroll event to trick useWindowVirtualizer
-          Object.defineProperty(window, 'scrollY', { value: sc.scrollTop, configurable: true });
-          window.dispatchEvent(new Event('scroll'));
-        }
+        node.scrollTop = node.scrollHeight;
       });
     } else {
       await this.page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
     }
-
-    // Give it time to render new items
-    await this.page.waitForTimeout(500);
   }
 }

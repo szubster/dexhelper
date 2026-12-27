@@ -10,30 +10,29 @@ test.describe('Gen 3 Lazy Load Integration', () => {
   });
 
   test('should correctly lazy load and render Gen 3 dashboard components', async ({ page }) => {
-    // Navigate to dashboard
+    const errors: Error[] = [];
+    page.on('pageerror', (exception) => {
+      errors.push(exception);
+    });
+
     await page.goto('./dashboard');
     await waitForSync(page);
 
-    // Wait for at least one Gen 3 specific dashboard to be visible to confirm lazy loading succeeded
-    // We use .or() to handle variations in exact casing and different dashboards that might render
-    await expect(
-      page
-        .getByText(/BATTLE FRONTIER/i)
-        .first()
-        .or(page.getByText(/SECRET BASE REMATCHES/i).first())
-        .or(page.getByText(/STATIC ENCOUNTERS/i).first())
-        .or(page.getByText(/TRICK HOUSE/i).first())
-        .first(),
-    ).toBeVisible({ timeout: 15000 });
+    const main = page.locator('main');
+    // Verify concrete Gen 3 lazy dashboard widgets mounted inside <main>
+    await expect(main.getByTestId('rtc-active-clock')).toBeVisible({ timeout: 15000 });
+    await expect(main.getByText('SYS.BATTLE_FRONTIER', { exact: true })).toBeVisible();
+    await expect(main.getByText('SYS.STATIC_ENCOUNTERS', { exact: true })).toBeVisible();
+    await expect(main.getByText('SYS.TRICK_HOUSE', { exact: true })).toBeVisible();
+    await expect(main.getByText('SYS.GEN3_IN_GAME_TRADES', { exact: true })).toBeVisible();
+    await expect(main.getByTestId('tactical-skeleton-fallback')).toBeHidden();
 
-    const content = await page.textContent('body');
+    // Ensure Gen 2 dashboard widgets are not mounted
+    await expect(main.getByText('SYS.GEN2_NARRATIVE_EVENTS', { exact: true })).toBeHidden();
+    await expect(main.getByText('SYS.GEN2_SAVINGS', { exact: true })).toBeHidden();
+    await expect(main.getByText('SYS.SIGNAL_INTERCEPT', { exact: true })).toBeHidden();
+    await expect(main.getByText('SYS.MANUAL_BREEDING', { exact: true })).toBeHidden();
 
-    // Check that Gen 3 components are rendering (we just proved at least one is visible)
-
-    // Check that Gen 2 is NOT rendering
-    expect(content?.includes('POKEGEAR')).toBeFalsy();
-
-    // Check that we correctly loaded gen 3 dashboard components without crashing
-    // Gen3RoamerDossier and Gen3StaticEncountersDashboard are also lazy loaded
+    expect(errors).toEqual([]);
   });
 });

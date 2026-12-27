@@ -9,18 +9,28 @@ test.describe('Gen 2 Lazy Load Features', () => {
   });
 
   test('should lazy load Gen 2 components on the dashboard without crashing', async ({ page }) => {
-    // Navigate to dashboard
+    const errors: Error[] = [];
+    page.on('pageerror', (exception) => {
+      errors.push(exception);
+    });
+
     await page.goto('./dashboard');
     await waitForSync(page);
 
-    // Verify that Gen 2 components load successfully.
-    // Using SUDOWOODO from Gen2Checklist or SYS.GEN2_SAVINGS from Gen2SavingsDashboard
-    await expect(
-      page
-        .getByText(/SUDOWOODO/i)
-        .first()
-        .or(page.getByText(/SYS\.GEN2_SAVINGS/i).first())
-        .first(),
-    ).toBeVisible({ timeout: 10000 });
+    const main = page.locator('main');
+    // Verify concrete Gen 2 lazy dashboard widgets mounted inside <main>
+    await expect(main.getByTestId('rtc-active-clock')).toBeVisible({ timeout: 10000 });
+    await expect(main.getByText('SYS.GEN2_NARRATIVE_EVENTS', { exact: true })).toBeVisible();
+    await expect(main.getByText(/SUDOWOODO/i).first()).toBeVisible();
+    await expect(main.getByText('SYS.GEN2_IN_GAME_TRADES', { exact: true })).toBeVisible();
+    await expect(main.getByText('SYS.MANUAL_BREEDING', { exact: true })).toBeVisible();
+    await expect(main.getByTestId('tactical-skeleton-fallback')).toBeHidden();
+
+    // Ensure Gen 3 dashboard widgets are not mounted
+    await expect(main.getByText('SYS.BATTLE_FRONTIER', { exact: true })).toBeHidden();
+    await expect(main.getByText('SYS.STATIC_ENCOUNTERS', { exact: true })).toBeHidden();
+    await expect(main.getByText('SYS.TRICK_HOUSE', { exact: true })).toBeHidden();
+
+    expect(errors).toEqual([]);
   });
 });
