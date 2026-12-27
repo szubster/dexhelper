@@ -1,5 +1,6 @@
 import type { Gen3BattleFrontierSymbols, Gen3BattleFrontierWinStreaks } from '../../parsers/common';
 
+// SaveBlock1.flags (Emerald): SYSTEM_FLAGS (0x860) + 0x64..0x71 = 0x8c4..0x8d1 -> 0x1270 + (flag >> 3) = 0x1388..0x138a
 export const TOWER_SILVER_OFFSET = 0x1388;
 export const TOWER_SILVER_BIT = 4;
 export const TOWER_GOLD_OFFSET = 0x1388;
@@ -44,8 +45,10 @@ export const PIKE_RECORD_WIN_STREAKS_OFFSET = 0x0e08;
 export const PYRAMID_WIN_STREAKS_OFFSET = 0x0e1a;
 export const PYRAMID_RECORD_WIN_STREAKS_OFFSET = 0x0e1e;
 
-export const TOTAL_BATTLE_POINTS_OFFSET = 0x0eb8;
-export const BATTLE_POINTS_OFFSET = 0x1504;
+// SaveBlock2.frontier (Emerald, pokeemerald include/global.h):
+// 0x0eb8 = frontier.battlePoints (current spendable BP), 0x0eba = frontier.cardBattlePoints (Trainer Card / total BP)
+export const BATTLE_POINTS_OFFSET = 0x0eb8;
+export const TOTAL_BATTLE_POINTS_OFFSET = 0x0eba;
 
 /**
  * Parses the Gen 3 Battle Frontier symbols from the save file.

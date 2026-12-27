@@ -187,6 +187,12 @@ import {
   FLAG_PACIFIDLOG_NPC_TRADE_COMPLETED,
   FLAG_RUSTBORO_NPC_TRADE_COMPLETED,
 } from '../gen3/npcTrades/constants';
+import {
+  GEN3_EMERALD_EVENT_FLAGS_OFFSET,
+  GEN3_FRLG_EVENT_FLAGS_OFFSET,
+  getGen3EventFlagsOffset,
+  getGen3VarsOffset,
+} from '../gen3/offsets';
 import { parseGen3Pokeblocks } from '../gen3/pokeblock/parser';
 import { extractPokedexGaps } from '../gen3/pokedex/gaps';
 import { parseGen3Pokedex } from '../gen3/pokedex/parser';
@@ -221,12 +227,17 @@ const SAVE_INDEX_OFFSET = 0x0ffc;
 // Byte 5 stores the watering history (bits 4-7) and the number of times it has regrown (bits 0-3).
 const NIBBLE_MASK = 0x0f;
 
-const HIDDEN_ITEM_FLAGS_OFFSET = 0x3e;
+// FLAG_HIDDEN_ITEMS_START: Emerald 0x1f4 (byte 0x3e, bit 4, 112 flags = 14 B),
+// RS 0x258 (byte 0x4b, bit 0, 98 flags -> 14 B), FRLG 0x3e8 (byte 0x7d, bit 0, 191 flags = 24 B)
+const HIDDEN_ITEM_FLAGS_OFFSET_EMERALD = 0x3e;
+const HIDDEN_ITEM_FLAGS_OFFSET_RS = 0x4b;
+const HIDDEN_ITEM_FLAGS_OFFSET_FRLG = 0x7d;
+const HIDDEN_ITEM_FLAGS_LEN_RSE = 14;
+const HIDDEN_ITEM_FLAGS_LEN_FRLG = 24;
 
 const SECTION_SIZE = 4096;
-const GEN3_FLAGS_SECTION2_OFFSET = 0x02f0;
-const MIRAGE_ISLAND_OFFSET_EMERALD = 0x0464;
-const MIRAGE_ISLAND_OFFSET_RS = 0x0408;
+// VAR_MIRAGE_RND_H = 0x4024 -> (0x4024 - 0x4000) * 2 = 0x48 relative to SaveBlock1.vars
+const MIRAGE_ISLAND_VAR_RELATIVE_OFFSET = 0x48;
 const GEN3_TRAINER_ID_OFFSET = 0x000a;
 const SECRET_ID_SHIFT = 16;
 const NUM_SECTIONS = 14;
@@ -331,9 +342,6 @@ export const ITEM_ENTRY_SIZE = 4;
 
 export const SECURITY_KEY_OFFSET_EMERALD = 0x00ac;
 export const SECURITY_KEY_OFFSET_FRLG = 0x0af8;
-
-export const GEN3_EVENT_FLAGS_OFFSET = 0x02f0;
-// Extracted from pokeemerald/pokefirered constants
 
 export const GEN3_POKEMON_STRUCT_SIZE = 100;
 export const GEN3_POKEMON_PV_OFFSET = 0;
@@ -658,8 +666,6 @@ export const FRLG_MOVE_TUTOR_BLAST_BURN_BIT = 7;
 
 export const FRLG_MOVE_TUTOR_HYDRO_CANNON_BIT = 0;
 
-export const GEN3_EMERALD_VARS_OFFSET = 0x139c;
-export const GEN3_RS_VARS_OFFSET = 0x1340;
 export const GEN3_ASH_VAR_RELATIVE_OFFSET = 0x90;
 
 export const GEN3_GAME_STATS_OFFSET_EMERALD = 0x159c;
@@ -1573,7 +1579,7 @@ export function parseGen3MixRecords(view: DataView, offset: number) {
  */
 export function parseGen3VolcanicAsh(view: DataView, saveBlock1Offset: number, version: GameVersion): number {
   try {
-    const varsOffset = version === 'emerald' ? GEN3_EMERALD_VARS_OFFSET : GEN3_RS_VARS_OFFSET;
+    const varsOffset = getGen3VarsOffset(version);
     return view.getUint16(saveBlock1Offset + varsOffset + GEN3_ASH_VAR_RELATIVE_OFFSET, true);
   } catch (error) {
     if (error instanceof RangeError) {
@@ -1836,13 +1842,6 @@ export function parseGen3ContestMaster(view: DataView, section3Offset: number): 
  */
 export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3SaveData {
   try {
-    let section2Offset: number;
-    try {
-      section2Offset = getLatestSectionOffset(view, 2);
-    } catch {
-      throw new RangeError('Out of bounds during block scan');
-    }
-
     let saveBlock1Buffer: Uint8Array;
     try {
       saveBlock1Buffer = parseGen3SaveBlock1Buffer(view);
@@ -1860,19 +1859,21 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       throw new RangeError('Out of bounds during block scan');
     }
 
-    const gen3BerryPatches = parseGen3BerryTrees(saveBlock1View, 0).map((t, index) => ({
-      ...t,
-      growthStopped: !!t.growthStopped,
-      isWateredStage1: !!t.isWateredStage1,
-      isWateredStage2: !!t.isWateredStage2,
-      isWateredStage3: !!t.isWateredStage3,
-      isWateredStage4: !!t.isWateredStage4,
-      locationName: BERRY_TREE_LOCATIONS[index] || 'Unknown Location',
-    }));
+    const isHoenn = isHoennVersion(gameVersion);
+
+    const gen3BerryPatches = isHoenn
+      ? parseGen3BerryTrees(saveBlock1View, 0, gameVersion).map((t, index) => ({
+          ...t,
+          growthStopped: !!t.growthStopped,
+          isWateredStage1: !!t.isWateredStage1,
+          isWateredStage2: !!t.isWateredStage2,
+          isWateredStage3: !!t.isWateredStage3,
+          isWateredStage4: !!t.isWateredStage4,
+          locationName: BERRY_TREE_LOCATIONS[index] || 'Unknown Location',
+        }))
+      : undefined;
     const gen3SecretBases = parseGen3SecretBases(saveBlock1View, 0, gameVersion);
     const gen3StaticEncounters = extractGen3StaticEncounterFlags(saveBlock1View, gameVersion, 0);
-
-    const isHoenn = isHoennVersion(gameVersion);
 
     const gen3Pokeblocks = parseGen3Pokeblocks(saveBlock1View, 0, gameVersion);
     let gen3PokeNews: Gen3PokeNews[] | undefined;
@@ -1889,12 +1890,14 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       gen3MixRecords = parseGen3MixRecords(saveBlock1View, tvShowsOffset);
       gen3ActiveSwarm = parseGen3ActiveSwarm(saveBlock1View, tvShowsOffset);
     }
-    const gen3VolcanicAsh = parseGen3VolcanicAsh(saveBlock1View, 0, gameVersion);
+    const gen3VolcanicAsh = isHoenn ? parseGen3VolcanicAsh(saveBlock1View, 0, gameVersion) : undefined;
     let gen3WeatherAnomaly: import('../gen3/weatherAnomaly/types').Gen3WeatherAnomaly | undefined;
-    try {
-      gen3WeatherAnomaly = extractWeatherAnomaly(saveBlock1View, 0);
-    } catch {
-      // ignore error
+    if (gameVersion === 'emerald') {
+      try {
+        gen3WeatherAnomaly = extractWeatherAnomaly(saveBlock1View, 0);
+      } catch {
+        // ignore error
+      }
     }
     const gen3EventItems = parseGen3EventItems(saveBlock1View, 0, gameVersion);
     let gen3Daycare: import('./common').Gen3DaycareData | undefined;
@@ -1925,17 +1928,28 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       // Ignored
     }
 
-    const flagsOffset = section2Offset + GEN3_FLAGS_SECTION2_OFFSET;
-    const hiddenItemFlags = new Uint8Array(14);
-
-    for (let i = 0; i < 14; i++) {
-      const currentByte = view.getUint8(flagsOffset + HIDDEN_ITEM_FLAGS_OFFSET + i);
-      const nextByte = view.getUint8(flagsOffset + HIDDEN_ITEM_FLAGS_OFFSET + i + 1);
-      hiddenItemFlags[i] = ((currentByte >> 4) | ((nextByte & NIBBLE_MASK) << 4)) & LOWER_8_BIT_MASK;
+    const flagsOffset = getGen3EventFlagsOffset(gameVersion);
+    let hiddenItemFlags: Uint8Array;
+    if (gameVersion === 'emerald') {
+      hiddenItemFlags = new Uint8Array(HIDDEN_ITEM_FLAGS_LEN_RSE);
+      for (let i = 0; i < HIDDEN_ITEM_FLAGS_LEN_RSE; i++) {
+        const currentByte = saveBlock1View.getUint8(flagsOffset + HIDDEN_ITEM_FLAGS_OFFSET_EMERALD + i);
+        const nextByte = saveBlock1View.getUint8(flagsOffset + HIDDEN_ITEM_FLAGS_OFFSET_EMERALD + i + 1);
+        hiddenItemFlags[i] = ((currentByte >> 4) | ((nextByte & NIBBLE_MASK) << 4)) & LOWER_8_BIT_MASK;
+      }
+    } else {
+      const isFRLG = gameVersion === 'firered' || gameVersion === 'leafgreen';
+      const hiddenStart = flagsOffset + (isFRLG ? HIDDEN_ITEM_FLAGS_OFFSET_FRLG : HIDDEN_ITEM_FLAGS_OFFSET_RS);
+      const hiddenLen = isFRLG ? HIDDEN_ITEM_FLAGS_LEN_FRLG : HIDDEN_ITEM_FLAGS_LEN_RSE;
+      hiddenItemFlags = new Uint8Array(hiddenLen);
+      for (let i = 0; i < hiddenLen; i++) {
+        hiddenItemFlags[i] = saveBlock1View.getUint8(hiddenStart + i);
+      }
     }
 
-    const mirageIslandOffset = gameVersion === 'emerald' ? MIRAGE_ISLAND_OFFSET_EMERALD : MIRAGE_ISLAND_OFFSET_RS;
-    const mirageIslandValue = parseGen3MirageIslandValue(view, section2Offset + mirageIslandOffset);
+    const mirageIslandValue = isHoenn
+      ? parseGen3MirageIslandValue(saveBlock1View, getGen3VarsOffset(gameVersion) + MIRAGE_ISLAND_VAR_RELATIVE_OFFSET)
+      : undefined;
 
     let gen3BattleFrontierWinStreaks: Gen3BattleFrontierWinStreaks | undefined;
     let gen3RSBattleTowerWinStreaks: ReturnType<typeof parseRSBattleTowerWinStreaks> | undefined;
@@ -1953,13 +1967,13 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
         // Ignored
       }
       try {
-        gen3NPCTrades = parseGen3RSENPCTrades(saveBlock1View, 0);
+        gen3NPCTrades = parseGen3RSENPCTrades(saveBlock1View, 0, gameVersion);
       } catch {
         // Ignored
       }
     } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
       try {
-        gen3NPCTrades = parseGen3RSENPCTrades(saveBlock1View, 0);
+        gen3NPCTrades = parseGen3RSENPCTrades(saveBlock1View, 0, gameVersion);
       } catch {
         // Ignored
       }
@@ -1983,22 +1997,23 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
 
     if (gameVersion === 'emerald') {
       try {
-        gen3BattleFrontierWinStreaks = parseGen3BattleFrontierWinStreaks(view, section2Offset);
+        gen3BattleFrontierWinStreaks = parseGen3BattleFrontierWinStreaks(view, section0Offset);
       } catch {
         // Ignored if missing or corrupted, allowing the rest of the save to load
       }
       try {
+        // Frontier symbols are SYSTEM_FLAGS (0x8c4..0x8d1) in SaveBlock1.flags (0x1388..0x138a)
         gen3BattleFrontierSymbols = parseGen3BattleFrontierSymbols(saveBlock1View, 0);
       } catch {
         // Ignored if missing or corrupted, allowing the rest of the save to load
       }
       try {
-        gen3TotalBattlePoints = parseGen3TotalBattlePoints(view, section2Offset);
+        gen3TotalBattlePoints = parseGen3TotalBattlePoints(view, section0Offset);
       } catch {
         // Ignored if missing or corrupted, allowing the rest of the save to load
       }
       try {
-        gen3BattlePoints = parseGen3BattlePoints(view, section2Offset);
+        gen3BattlePoints = parseGen3BattlePoints(view, section0Offset);
       } catch {
         // Ignored if missing or corrupted, allowing the rest of the save to load
       }
@@ -2138,15 +2153,17 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       }
     }
 
-    for (const p of partyDetails) {
-      if (p.personalityValue !== undefined) {
-        p.isMirageIslandKey = (p.personalityValue & 0xffff) === mirageIslandValue;
+    if (mirageIslandValue !== undefined) {
+      for (const p of partyDetails) {
+        if (p.personalityValue !== undefined) {
+          p.isMirageIslandKey = (p.personalityValue & 0xffff) === mirageIslandValue;
+        }
       }
-    }
 
-    for (const p of pcDetails) {
-      if (p.personalityValue !== undefined) {
-        p.isMirageIslandKey = (p.personalityValue & 0xffff) === mirageIslandValue;
+      for (const p of pcDetails) {
+        if (p.personalityValue !== undefined) {
+          p.isMirageIslandKey = (p.personalityValue & 0xffff) === mirageIslandValue;
+        }
       }
     }
 
@@ -2177,23 +2194,23 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
       missingHoennDex,
 
       ...(gen3StaticEncounters ? { gen3StaticEncounters } : {}),
-      gen3BerryPatches,
+      ...(gen3BerryPatches !== undefined ? { gen3BerryPatches } : {}),
       gen3Berries,
       gen3SecretBases,
       hiddenItemFlags,
-      mirageIslandValue,
+      ...(mirageIslandValue !== undefined ? { mirageIslandValue } : {}),
       ...(gen3PokeNews !== undefined ? { gen3PokeNews } : {}),
       ...(gen3TVShows !== undefined ? { gen3TVShows } : {}),
       ...(gen3MixRecords !== undefined ? { gen3MixRecords } : {}),
       ...(gen3ActiveSwarm !== undefined ? { gen3ActiveSwarm } : {}),
       roamingLegendaries,
-      gen3VolcanicAsh,
+      ...(gen3VolcanicAsh !== undefined ? { gen3VolcanicAsh } : {}),
       gen3EventItems,
       ...(gen3ShoalItems !== undefined ? { gen3ShoalItems } : {}),
       gen3TMHMs,
       gen3TMEventFlags,
       ...(gen3Pokeblocks ? { gen3Pokeblocks } : {}),
-      gen3TrickHouse: parseTrickHouse(saveBlock1View, 0),
+      ...(isHoenn ? { gen3TrickHouse: parseTrickHouse(saveBlock1View, 0, gameVersion) } : {}),
       ...(gen3WeatherAnomaly ? { gen3WeatherAnomaly } : {}),
       ...(gen3MatchCall ? { gen3MatchCall } : {}),
       gen3NarrativeFlags: narrative.flags,
@@ -2406,7 +2423,7 @@ export function parseGen3PokeNews(
  */
 export function parseGen3EmeraldMoveTutors(view: DataView, saveBlock1Offset: number) {
   try {
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + GEN3_EMERALD_EVENT_FLAGS_OFFSET;
     const byte1 = view.getUint8(baseOffset + EMERALD_MOVE_TUTOR_BYTE_1_OFFSET);
     const byte2 = view.getUint8(baseOffset + EMERALD_MOVE_TUTOR_BYTE_2_OFFSET);
 
@@ -2710,7 +2727,7 @@ export function parseGen3TMEventFlags(
   gameVersion: GameVersion,
 ): Record<string, boolean> {
   try {
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + getGen3EventFlagsOffset(gameVersion);
 
     // TMs are unique per version, so we check version context
     if (gameVersion === 'emerald' || gameVersion === 'ruby' || gameVersion === 'sapphire') {
@@ -2780,9 +2797,13 @@ export function parseGen3TMEventFlags(
  * @returns A record mapping NPC trade internal names to a boolean indicating if they have been completed.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
  */
-export function parseGen3RSENPCTrades(view: DataView, saveBlock1Offset: number): Record<string, boolean> {
+export function parseGen3RSENPCTrades(
+  view: DataView,
+  saveBlock1Offset: number,
+  gameVersion: GameVersion,
+): Record<string, boolean> {
   try {
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + getGen3EventFlagsOffset(gameVersion);
 
     // Bitwise extraction: divide flag by 8 to find the byte, modulo 8 to find the bit.
     const readFlag = (flag: number) => {
@@ -2795,7 +2816,7 @@ export function parseGen3RSENPCTrades(view: DataView, saveBlock1Offset: number):
       RUSTBORO: readFlag(FLAG_RUSTBORO_NPC_TRADE_COMPLETED),
       PACIFIDLOG: readFlag(FLAG_PACIFIDLOG_NPC_TRADE_COMPLETED),
       FORTREE: readFlag(FLAG_FORTREE_NPC_TRADE_COMPLETED),
-      BATTLE_FRONTIER: readFlag(FLAG_BATTLE_FRONTIER_TRADE_DONE), // Emerald only, but safe to extract
+      BATTLE_FRONTIER: gameVersion === 'emerald' ? readFlag(FLAG_BATTLE_FRONTIER_TRADE_DONE) : false,
     };
   } catch (error) {
     if (error instanceof RangeError) {
@@ -2819,7 +2840,7 @@ export function parseGen3RSENPCTrades(view: DataView, saveBlock1Offset: number):
  */
 export function parseGen3FRLGNPCTrades(view: DataView, saveBlock1Offset: number): Record<string, boolean> {
   try {
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
     // Bitwise extraction: divide flag by 8 to find the byte, modulo 8 to find the bit.
     const readFlag = (flag: number) => {
@@ -2854,7 +2875,7 @@ export function parseGen3FRLGNPCTrades(view: DataView, saveBlock1Offset: number)
  * **Binary Data Structure:**
  * In FRLG, one-time move tutors (like Double-Edge and Seismic Toss) are tracked
  * across a specific, contiguous 4-byte sequence within the event flags block
- * starting at `SaveBlock1 + 0x02f0 + 0x58`.
+ * starting at `SaveBlock1 + 0x0ee0 + 0x58`.
  * This parser reads those 4 sequential bytes directly and extracts the individual bits for each move.
  *
  * @param view - The raw save file DataView.
@@ -2864,7 +2885,7 @@ export function parseGen3FRLGNPCTrades(view: DataView, saveBlock1Offset: number)
  */
 export function parseGen3FRLGMoveTutors(view: DataView, saveBlock1Offset: number) {
   try {
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
     // Extract the 4 sequential bytes that store tutor states
     const byte1 = view.getUint8(baseOffset + FRLG_MOVE_TUTOR_BYTE_1_OFFSET);

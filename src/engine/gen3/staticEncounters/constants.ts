@@ -1,4 +1,3 @@
-export const EVENT_FLAGS_START = 0x1270;
 export const EMERALD_DEOXYS_BYTE = 0x35;
 export const EMERALD_DEOXYS_BIT = 4;
 export const EMERALD_REGIROCK_BYTE = 0x37;

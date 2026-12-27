@@ -5,13 +5,15 @@
  *
  * **Architecture Note:**
  * In Generation 3 Pokémon save files (Emerald, FireRed/LeafGreen, Ruby/Sapphire),
- * SaveBlock1 contains an array of event flags beginning at relative offset \`0x1270\` (\`EVENT_FLAGS_START\`).
+ * SaveBlock1 contains an array of event flags starting at version-specific logical offsets
+ * (`0x1270` Emerald, `0x1220` Ruby/Sapphire, `0x0ee0` FireRed/LeafGreen).
  * Each flag is represented by a single bit within a specific byte offset of this array.
  * A set bit (\`1\`) indicates that a static encounter (e.g. Legendary Pokémon like Rayquaza or Mewtwo,
  * overworld obstacles like Snorlax or Sudowoodo, or trap encounters like Voltorb/Electrode)
  * has been battled, defeated, or caught.
  */
 
+import { getGen3EventFlagsOffset } from '../saveParser/gen3/offsets';
 import { SaveDataReader } from '../saveParser/SaveDataReader';
 import {
   EMERALD_DEOXYS_BIT,
@@ -48,7 +50,6 @@ import {
   EMERALD_VOLTORB_2_BYTE,
   EMERALD_VOLTORB_3_BIT,
   EMERALD_VOLTORB_3_BYTE,
-  EVENT_FLAGS_START,
   FRLG_ARTICUNO_BIT,
   FRLG_ARTICUNO_BYTE,
   FRLG_DEOXYS_BIT,
@@ -180,10 +181,9 @@ export function extractGen3StaticEncounterFlags(
 ): Gen3StaticEncounters | undefined {
   try {
     const reader = new SaveDataReader(saveData);
-    // SaveBlock1 event flags array starts at section1Offset + EVENT_FLAGS_START
-    const baseOffset = section1Offset + EVENT_FLAGS_START;
 
     if (gameVersion === 'emerald') {
+      const baseOffset = section1Offset + getGen3EventFlagsOffset(gameVersion);
       return {
         deoxys: reader.readFlag(baseOffset + EMERALD_DEOXYS_BYTE, EMERALD_DEOXYS_BIT),
         regirock: reader.readFlag(baseOffset + EMERALD_REGIROCK_BYTE, EMERALD_REGIROCK_BIT),
@@ -204,6 +204,7 @@ export function extractGen3StaticEncounterFlags(
         lugia: reader.readFlag(baseOffset + EMERALD_LUGIA_BYTE, EMERALD_LUGIA_BIT),
       };
     } else if (gameVersion === 'firered' || gameVersion === 'leafgreen') {
+      const baseOffset = section1Offset + getGen3EventFlagsOffset(gameVersion);
       return {
         mewtwo: reader.readFlag(baseOffset + FRLG_MEWTWO_BYTE, FRLG_MEWTWO_BIT),
         moltres: reader.readFlag(baseOffset + FRLG_MOLTRES_BYTE, FRLG_MOLTRES_BIT),
@@ -216,6 +217,7 @@ export function extractGen3StaticEncounterFlags(
         snorlaxRoute16: reader.readFlag(baseOffset + FRLG_SNORLAX_ROUTE_16_BYTE, FRLG_SNORLAX_ROUTE_16_BIT),
       };
     } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
+      const baseOffset = section1Offset + getGen3EventFlagsOffset(gameVersion);
       return {
         groudonKyogre: reader.readFlag(baseOffset + RS_GROUDON_KYOGRE_BYTE, RS_GROUDON_KYOGRE_BIT),
         rayquaza: reader.readFlag(baseOffset + RS_RAYQUAZA_BYTE, RS_RAYQUAZA_BIT),
@@ -273,7 +275,6 @@ export {
   EMERALD_VOLTORB_2_BYTE,
   EMERALD_VOLTORB_3_BIT,
   EMERALD_VOLTORB_3_BYTE,
-  EVENT_FLAGS_START,
   FRLG_ARTICUNO_BIT,
   FRLG_ARTICUNO_BYTE,
   FRLG_DEOXYS_BIT,

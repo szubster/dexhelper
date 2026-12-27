@@ -1,11 +1,5 @@
 import { expect, test } from '@playwright/test';
-import {
-  VAR_TRICK_HOUSE_ENTRANCE_STATE_OFFSET,
-  VAR_TRICK_HOUSE_LEVEL_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_2_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_3_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_8_STATE_OFFSET,
-} from '../../src/engine/saveParser/gen3/trickHouse/parser';
+import { getTrickHouseOffsets } from '../../src/engine/saveParser/gen3/trickHouse/parser';
 import { patchGen3Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave, waitForSync } from './test-utils';
 
@@ -31,14 +25,15 @@ test.describe('Gen 3 Trick House E2E', () => {
 
   test('should display patched Trick House puzzle states from stitched SaveBlock1 Section 2', async ({ page }) => {
     await clearStorage(page);
+    const offsets = getTrickHouseOffsets('emerald');
     const patched = patchGen3Save('tests/fixtures/emerald.sav', {
       gameVersion: 'emerald',
       saveBlock1Writes: [
-        { logicalOffset: VAR_TRICK_HOUSE_LEVEL_OFFSET, bytes: u16le(3) },
-        { logicalOffset: VAR_TRICK_HOUSE_ENTRANCE_STATE_OFFSET, bytes: u16le(2) },
-        { logicalOffset: VAR_TRICK_HOUSE_PUZZLE_2_STATE_OFFSET, bytes: u16le(2) },
-        { logicalOffset: VAR_TRICK_HOUSE_PUZZLE_3_STATE_OFFSET, bytes: u16le(1) },
-        { logicalOffset: VAR_TRICK_HOUSE_PUZZLE_8_STATE_OFFSET, bytes: u16le(2) },
+        { logicalOffset: offsets.level, bytes: u16le(3) },
+        { logicalOffset: offsets.entranceState, bytes: u16le(2) },
+        { logicalOffset: offsets.puzzle2, bytes: u16le(2) },
+        { logicalOffset: offsets.puzzle3, bytes: u16le(1) },
+        { logicalOffset: offsets.puzzle8, bytes: u16le(2) },
       ],
     });
     await initializeWithSave(page, patched);
