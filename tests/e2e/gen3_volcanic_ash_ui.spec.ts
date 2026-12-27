@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
-import {
-  GEN3_ASH_VAR_RELATIVE_OFFSET,
-  GEN3_EMERALD_VARS_OFFSET,
-  GEN3_RS_VARS_OFFSET,
-} from '../../src/engine/saveParser/parsers/gen3';
+import { GEN3_EMERALD_VARS_OFFSET, GEN3_RS_VARS_OFFSET } from '../../src/engine/saveParser/gen3/offsets';
+import { GEN3_ASH_VAR_RELATIVE_OFFSET } from '../../src/engine/saveParser/parsers/gen3';
 import { patchGen3Save } from '../helpers/savPatcher';
 import { clearStorage, initializeWithSave } from './test-utils';
 

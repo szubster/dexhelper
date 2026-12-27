@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { FEEBAS_SEED_RELATIVE_OFFSET_RS } from '../../gen3/feebas';
+import { BATTLE_POINTS_OFFSET, TOTAL_BATTLE_POINTS_OFFSET } from '../gen3/battleFrontier/parser';
 import { parseGen3Inventory } from '../gen3/inventory/parser';
+import {
+  GEN3_EMERALD_EVENT_FLAGS_OFFSET,
+  GEN3_FRLG_EVENT_FLAGS_OFFSET,
+  getGen3EventFlagsOffset,
+} from '../gen3/offsets';
 import {
   RIBBON_ARTIST_BIT,
   RIBBON_BATTLE_CHAMPION_BIT,
@@ -47,7 +53,6 @@ import {
   FRLG_MOVE_TUTOR_BYTE_2_OFFSET,
   FRLG_MOVE_TUTOR_BYTE_3_OFFSET,
   FRLG_MOVE_TUTOR_BYTE_4_OFFSET,
-  GEN3_EVENT_FLAGS_OFFSET,
   GEN3_SAVE_BLOCK_1_BUFFER_SIZE,
   GEN3_SECTION_DATA_SIZE,
   ITEM_SHOAL_SALT,
@@ -274,7 +279,7 @@ describe('gen3 parser scaffolding', () => {
     // Let's set byte 64 as 0 to avoid bleeding into extracted byte 1
     view.setUint8(flagsOffset + 64, 0);
 
-    const saveData = parseGen3(view);
+    const saveData = parseGen3(view, 'emerald');
     expect(saveData.hiddenItemFlags).toBeDefined();
     expect(saveData.hiddenItemFlags?.length).toBe(14);
     expect(saveData.hiddenItemFlags?.[0]).toBe(255);
@@ -313,7 +318,7 @@ describe('gen3 parser scaffolding', () => {
     view.setUint8(baseOffset + 4, 3); // berryYield
     view.setUint8(baseOffset + 5, 0x51); // regrowthCount=1, watered1=true, watered3=true (0x50 = 01010000, 0x51 = 01010001)
 
-    const saveData = parseGen3(view);
+    const saveData = parseGen3(view, 'emerald');
     expect(saveData.gen3BerryPatches).toBeDefined();
     expect(saveData.gen3SecretBases).toBeDefined();
     expect(saveData.gen3SecretBases?.length).toBe(0);
@@ -543,23 +548,14 @@ describe('parseGen3 mirageIslandValue', () => {
     expect(saveData.mirageIslandValue).toBe(0x1234);
   });
 
-  it('should explicitly catch RangeError when parsing mirage island value and throw a corrupted file error', () => {
+  it('should omit mirageIslandValue for FireRed/LeafGreen', () => {
     const buffer = new ArrayBuffer(131072);
     const view = new DataView(buffer);
 
     initMockSections(view, 0xe000, 25);
-    const section2Offset = 0xe000 + 2 * 4096;
 
-    const originalGetUint16 = view.getUint16.bind(view);
-    view.getUint16 = (offset: number, le: boolean) => {
-      // Offset 0x0408 is the mirage island offset for Ruby/Sapphire
-      if (offset === section2Offset + 0x0408) {
-        throw new RangeError('Out of bounds reading mirage island value');
-      }
-      return originalGetUint16(offset, le);
-    };
-
-    expect(() => parseGen3(view, 'ruby')).toThrowError('The save file is corrupted or incomplete.');
+    const saveData = parseGen3(view, 'firered');
+    expect(saveData.mirageIslandValue).toBeUndefined();
   });
 });
 
@@ -986,8 +982,8 @@ describe('parseGen3BattlePoints', () => {
     const view = new DataView(buffer);
     const base = saveBlock2Offset;
 
-    // Offset is 0x1504 relative to SaveBlock2
-    view.setUint16(base + 0x1504, 1337, true);
+    // SaveBlock2.frontier.battlePoints sits at 0x0eb8 relative to SaveBlock2
+    view.setUint16(base + BATTLE_POINTS_OFFSET, 1337, true);
 
     const result = parseGen3BattlePoints(view, saveBlock2Offset);
     expect(result).toBe(1337);
@@ -998,7 +994,7 @@ describe('parseGen3BattlePoints', () => {
     const view = new DataView(buffer);
 
     expect(() => {
-      // 0x1504 + 2 is out of bounds for a 4096 byte buffer
+      // 4000 + 0x0eb8 + 2 is out of bounds for a 4096 byte buffer
       parseGen3BattlePoints(view, 4000);
     }).toThrow('The save file is corrupted or incomplete.');
   });
@@ -1509,8 +1505,8 @@ describe('parseGen3ActiveSwarm', () => {
     const view = new DataView(buffer);
     const saveBlock2Offset = 0;
 
-    // Set some total BP balance
-    view.setUint16(0x0eb8, 500, true);
+    // SaveBlock2.frontier.cardBattlePoints sits at 0x0eba
+    view.setUint16(TOTAL_BATTLE_POINTS_OFFSET, 500, true);
 
     const result = parseGen3TotalBattlePoints(view, saveBlock2Offset);
     expect(result).toBe(500);
@@ -1533,9 +1529,8 @@ describe('parseGen3EmeraldMoveTutors', () => {
     const view = new DataView(buffer);
     const saveBlock1Offset = 0;
 
-    // Set some bytes
-    view.setUint8(GEN3_EVENT_FLAGS_OFFSET + EMERALD_MOVE_TUTOR_BYTE_1_OFFSET, 0b10101010);
-    view.setUint8(GEN3_EVENT_FLAGS_OFFSET + EMERALD_MOVE_TUTOR_BYTE_2_OFFSET, 0b00000101);
+    view.setUint8(GEN3_EMERALD_EVENT_FLAGS_OFFSET + EMERALD_MOVE_TUTOR_BYTE_1_OFFSET, 0b10101010);
+    view.setUint8(GEN3_EMERALD_EVENT_FLAGS_OFFSET + EMERALD_MOVE_TUTOR_BYTE_2_OFFSET, 0b00000101);
 
     const result = parseGen3EmeraldMoveTutors(view, saveBlock1Offset);
     expect(result).toEqual({
@@ -1560,24 +1555,16 @@ describe('parseGen3EmeraldMoveTutors', () => {
 });
 
 describe('parseGen3RSENPCTrades', () => {
-  it('correctly parses RSE NPC trade flags', () => {
+  it('correctly parses Emerald NPC trade flags', () => {
     const buffer = new ArrayBuffer(0x2000);
     const view = new DataView(buffer);
     const saveBlock1Offset = 0;
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + getGen3EventFlagsOffset('emerald');
 
-    // FLAG_RUSTBORO_NPC_TRADE_COMPLETED = 0x99
-    // byteOffset = 0x99 / 8 = 19
-    // bitIndex = 0x99 % 8 = 1
-    // Set Rustboro and Fortree (0x9B -> byte 19, bit 3)
-    view.setUint8(baseOffset + 19, (1 << 1) | (1 << 3));
-
-    // FLAG_BATTLE_FRONTIER_TRADE_DONE = 0x9C
-    // byteOffset = 0x9C / 8 = 19
-    // bitIndex = 0x9C % 8 = 4
+    // FLAG_RUSTBORO (0x99 b1), FLAG_FORTREE (0x9B b3), FLAG_BATTLE_FRONTIER (0x9C b4)
     view.setUint8(baseOffset + 19, (1 << 1) | (1 << 3) | (1 << 4));
 
-    const result = parseGen3RSENPCTrades(view, saveBlock1Offset);
+    const result = parseGen3RSENPCTrades(view, saveBlock1Offset, 'emerald');
     expect(result).toEqual({
       RUSTBORO: true,
       PACIFIDLOG: false,
@@ -1586,10 +1573,28 @@ describe('parseGen3RSENPCTrades', () => {
     });
   });
 
+  it('correctly parses Ruby/Sapphire NPC trade flags from 0x1220 and forces BATTLE_FRONTIER false', () => {
+    const buffer = new ArrayBuffer(0x2000);
+    const view = new DataView(buffer);
+    const saveBlock1Offset = 0;
+    const baseOffset = saveBlock1Offset + getGen3EventFlagsOffset('ruby');
+
+    // Set bit 1 (Rustboro) and bit 4 (unused 0x9C in RS)
+    view.setUint8(baseOffset + 19, (1 << 1) | (1 << 4));
+
+    const result = parseGen3RSENPCTrades(view, saveBlock1Offset, 'ruby');
+    expect(result).toEqual({
+      RUSTBORO: true,
+      PACIFIDLOG: false,
+      FORTREE: false,
+      BATTLE_FRONTIER: false,
+    });
+  });
+
   it('throws correct error on out of bounds read', () => {
     const buffer = new ArrayBuffer(10);
     const view = new DataView(buffer);
-    expect(() => parseGen3RSENPCTrades(view, 0)).toThrow('The save file is corrupted or incomplete.');
+    expect(() => parseGen3RSENPCTrades(view, 0, 'emerald')).toThrow('The save file is corrupted or incomplete.');
   });
 });
 
@@ -1598,21 +1603,15 @@ describe('parseGen3FRLGNPCTrades', () => {
     const buffer = new ArrayBuffer(0x2000);
     const view = new DataView(buffer);
     const saveBlock1Offset = 0;
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
-    // FLAG_DID_MIMIEN_TRADE = 0x248
-    // byteOffset = 0x248 / 8 = 73
-    // bitIndex = 0x248 % 8 = 0
+    // FLAG_DID_MIMIEN_TRADE = 0x248 -> byte 73, bit 0
     view.setUint8(baseOffset + 73, 1 << 0);
 
-    // FLAG_DID_NINA_TRADE = 0x251
-    // byteOffset = 0x251 / 8 = 74
-    // bitIndex = 0x251 % 8 = 1
+    // FLAG_DID_NINA_TRADE = 0x251 -> byte 74, bit 1
     view.setUint8(baseOffset + 74, 1 << 1);
 
-    // FLAG_DID_SEELOR_TRADE = 0x276
-    // byteOffset = 0x276 / 8 = 78
-    // bitIndex = 0x276 % 8 = 6
+    // FLAG_DID_SEELOR_TRADE = 0x276 -> byte 78, bit 6
     view.setUint8(baseOffset + 78, 1 << 6);
 
     const result = parseGen3FRLGNPCTrades(view, saveBlock1Offset);
@@ -1641,7 +1640,7 @@ describe('parseGen3FRLGMoveTutors', () => {
     const buffer = new ArrayBuffer(0x2000);
     const view = new DataView(buffer);
     const saveBlock1Offset = 0;
-    const baseOffset = saveBlock1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const baseOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
     // Set Byte 1: Double-Edge (0), Rock Slide (2), Mega Punch (4), Dream Eater (6) = 01010101 = 0x55
     view.setUint8(baseOffset + FRLG_MOVE_TUTOR_BYTE_1_OFFSET, 0x55);
@@ -2072,9 +2071,9 @@ describe('parseGen3 (npcTradeFlags Integration)', () => {
     const view = new DataView(buffer);
 
     initMockSections(view, 0, 1);
-    const section1Offset = 4096;
-
-    const baseOffset = section1Offset + GEN3_EVENT_FLAGS_OFFSET;
+    const section2Offset = 2 * 4096;
+    // Emerald event flags start at SaveBlock1 0x1270 = Section 2 + 0x02f0
+    const baseOffset = section2Offset + (GEN3_EMERALD_EVENT_FLAGS_OFFSET - GEN3_SECTION_DATA_SIZE);
 
     // FLAG_RUSTBORO_NPC_TRADE_COMPLETED = 0x99 -> byte 19, bit 1
     // FLAG_FORTREE_NPC_TRADE_COMPLETED = 0x9B -> byte 19, bit 3
@@ -2096,7 +2095,7 @@ describe('parseGen3 (npcTradeFlags Integration)', () => {
     expect(result.npcTradeFlags).toEqual([true, false, true, false]);
   });
 
-  it('throws "The save file is corrupted or incomplete." when RangeError occurs during npcTradeFlags parsing', () => {
+  it('throws "The save file is corrupted or incomplete." when SaveBlock1 sections are truncated', () => {
     const buffer = new ArrayBuffer(0x3000);
     const view = new DataView(buffer);
 
@@ -2108,16 +2107,6 @@ describe('parseGen3 (npcTradeFlags Integration)', () => {
 
     view.setUint32(8192 + 4088, 0x08012025, true);
     view.setUint16(8192 + 4084, 0, true);
-
-    // Mock view.getUint8 to throw a RangeError when trying to read npcTradeFlags in section1Offset + GEN3_EVENT_FLAGS_OFFSET
-    const originalGetUint8 = view.getUint8.bind(view);
-    view.getUint8 = (byteOffset) => {
-      // In this setup, section1Offset is 0. Base offset is 0 + GEN3_EVENT_FLAGS_OFFSET
-      if (byteOffset >= GEN3_EVENT_FLAGS_OFFSET) {
-        throw new RangeError('Out of bounds');
-      }
-      return originalGetUint8(byteOffset);
-    };
 
     expect(() => parseGen3(view, 'emerald')).toThrow('The save file is corrupted or incomplete.');
   });

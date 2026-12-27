@@ -353,6 +353,7 @@ export interface Gen3SavePatch {
   patchPcSlots?: readonly { box: number; slot: number; patch: Gen3PokemonPatch }[];
   sectionWrites?: readonly { sectionId: number; offsetInSection: number; bytes: readonly number[] | Uint8Array }[];
   saveBlock1Writes?: readonly { logicalOffset: number; bytes: readonly number[] | Uint8Array }[];
+  saveBlock2Writes?: readonly { logicalOffset: number; bytes: readonly number[] | Uint8Array }[];
   rawWrites?: readonly RawWrite[];
 }
 
@@ -1101,6 +1102,20 @@ export function patchGen3Save(source: SaveSource, patch: Gen3SavePatch): Uint8Ar
           throw new Error(`Gen 3 save is missing SaveBlock1 section ${secId}.`);
         }
         bytes[secOff + offsetInSec] = value & 0xff;
+      }
+    }
+  }
+
+  if (patch.saveBlock2Writes !== undefined) {
+    for (const write of patch.saveBlock2Writes) {
+      for (let i = 0; i < write.bytes.length; i++) {
+        const value = write.bytes[i];
+        if (value === undefined) continue;
+        const offsetInSec = write.logicalOffset + i;
+        if (offsetInSec < 0 || offsetInSec >= GEN3_SECTION_DATA_SIZE) {
+          throw new Error(`SaveBlock2 logical offset 0x${offsetInSec.toString(16)} is out of Section 0 bounds.`);
+        }
+        bytes[section0 + offsetInSec] = value & 0xff;
       }
     }
   }

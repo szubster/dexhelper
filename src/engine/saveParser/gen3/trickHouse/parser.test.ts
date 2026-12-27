@@ -1,47 +1,30 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FLAG_LANDMARK_TRICK_HOUSE_BIT,
-  FLAG_LANDMARK_TRICK_HOUSE_BYTE_OFFSET,
-  parseTrickHouse,
-  VAR_TRICK_HOUSE_ENTER_FROM_CORRIDOR_OFFSET,
-  VAR_TRICK_HOUSE_ENTRANCE_STATE_OFFSET,
-  VAR_TRICK_HOUSE_LEVEL_OFFSET,
-  VAR_TRICK_HOUSE_PRIZE_PICKUP_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_1_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_2_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_3_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_4_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_5_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_6_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_7_STATE_OFFSET,
-  VAR_TRICK_HOUSE_PUZZLE_8_STATE_OFFSET,
-} from './parser';
+import { FLAG_LANDMARK_TRICK_HOUSE_BIT, getTrickHouseOffsets, parseTrickHouse } from './parser';
 
 describe('parseTrickHouse', () => {
-  it('correctly parses Trick House data', () => {
-    // 0x1500 + 2 is the maximum offset used (for puzzle 8) -> 0x1502
-    // Let's allocate 0x3000 to be safe with section offsets.
+  it('correctly parses Trick House data for Emerald', () => {
     const buffer = new ArrayBuffer(0x3000);
     const view = new DataView(buffer);
     const saveBlock1Offset = 0x1000;
+    const offsets = getTrickHouseOffsets('emerald');
 
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_LEVEL_OFFSET, 3, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_ENTRANCE_STATE_OFFSET, 1, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_ENTER_FROM_CORRIDOR_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PRIZE_PICKUP_OFFSET, 2, true);
+    view.setUint16(saveBlock1Offset + offsets.level, 3, true);
+    view.setUint16(saveBlock1Offset + offsets.entranceState, 1, true);
+    view.setUint16(saveBlock1Offset + offsets.enterFromCorridor, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.prizePickup, 2, true);
 
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_1_STATE_OFFSET, 2, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_2_STATE_OFFSET, 2, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_3_STATE_OFFSET, 1, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_4_STATE_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_5_STATE_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_6_STATE_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_7_STATE_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PUZZLE_8_STATE_OFFSET, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle1, 2, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle2, 2, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle3, 1, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle4, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle5, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle6, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle7, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle8, 0, true);
 
-    view.setUint8(saveBlock1Offset + FLAG_LANDMARK_TRICK_HOUSE_BYTE_OFFSET, 1 << FLAG_LANDMARK_TRICK_HOUSE_BIT);
+    view.setUint8(saveBlock1Offset + offsets.landmarkFlagByte, 1 << FLAG_LANDMARK_TRICK_HOUSE_BIT);
 
-    const result = parseTrickHouse(view, saveBlock1Offset);
+    const result = parseTrickHouse(view, saveBlock1Offset, 'emerald');
 
     expect(result).toEqual({
       level: 3,
@@ -62,20 +45,33 @@ describe('parseTrickHouse', () => {
     });
   });
 
+  it('correctly parses Trick House data for Ruby/Sapphire using RS vars/flags offsets', () => {
+    const buffer = new ArrayBuffer(0x3000);
+    const view = new DataView(buffer);
+    const saveBlock1Offset = 0x1000;
+    const offsets = getTrickHouseOffsets('ruby');
+
+    view.setUint16(saveBlock1Offset + offsets.level, 5, true);
+    view.setUint16(saveBlock1Offset + offsets.puzzle4, 2, true);
+    view.setUint8(saveBlock1Offset + offsets.landmarkFlagByte, 1 << FLAG_LANDMARK_TRICK_HOUSE_BIT);
+
+    const result = parseTrickHouse(view, saveBlock1Offset, 'ruby');
+
+    expect(result.level).toBe(5);
+    expect(result.puzzles.puzzle4).toBe(2);
+    expect(result.landmarkFlag).toBe(true);
+  });
+
   it('correctly parses Trick House data with false landmark flag', () => {
     const buffer = new ArrayBuffer(0x3000);
     const view = new DataView(buffer);
     const saveBlock1Offset = 0x1000;
+    const offsets = getTrickHouseOffsets('emerald');
 
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_LEVEL_OFFSET, 1, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_ENTRANCE_STATE_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_ENTER_FROM_CORRIDOR_OFFSET, 0, true);
-    view.setUint16(saveBlock1Offset + VAR_TRICK_HOUSE_PRIZE_PICKUP_OFFSET, 0, true);
+    view.setUint16(saveBlock1Offset + offsets.level, 1, true);
+    view.setUint8(saveBlock1Offset + offsets.landmarkFlagByte, 0);
 
-    // Explicitly zero out the byte (which it already is, but for completeness)
-    view.setUint8(saveBlock1Offset + FLAG_LANDMARK_TRICK_HOUSE_BYTE_OFFSET, 0);
-
-    const result = parseTrickHouse(view, saveBlock1Offset);
+    const result = parseTrickHouse(view, saveBlock1Offset, 'emerald');
 
     expect(result.landmarkFlag).toBe(false);
   });
@@ -85,6 +81,8 @@ describe('parseTrickHouse', () => {
     const view = new DataView(buffer);
     const saveBlock1Offset = 0x1000;
 
-    expect(() => parseTrickHouse(view, saveBlock1Offset)).toThrow('The save file is corrupted or incomplete.');
+    expect(() => parseTrickHouse(view, saveBlock1Offset, 'emerald')).toThrow(
+      'The save file is corrupted or incomplete.',
+    );
   });
 });
