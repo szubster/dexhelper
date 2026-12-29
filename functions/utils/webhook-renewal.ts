@@ -23,6 +23,11 @@ export async function renewWebhooks(env: Env, baseUrl?: string): Promise<{ renew
       continue;
     }
 
+    // Require webhook secret so renewed channels carry X-Goog-Channel-Token
+    if (!env.GOOGLE_DRIVE_WEBHOOK_SECRET) {
+      return { renewed: renewedCount, failed: failedCount + (channels.length - newChannels.length) };
+    }
+
     // Lazy load token
     if (!token) {
       try {
@@ -68,6 +73,7 @@ export async function renewWebhooks(env: Env, baseUrl?: string): Promise<{ renew
           id: newChannelId,
           type: 'web_hook',
           address: webhookAddress,
+          token: env.GOOGLE_DRIVE_WEBHOOK_SECRET,
           expiration: newExpiration
         })
       });

@@ -98,4 +98,29 @@ describe('r2Client', () => {
     } as any);
     await expect(r2Client.putSave('error', new Uint8Array())).rejects.toThrow('Failed to put save');
   });
+
+  it('URL-encodes save IDs in getSave and putSave requests', async () => {
+    mockFetch
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        arrayBuffer: async () => new Uint8Array([1]).buffer,
+        headers: new Headers(),
+        // biome-ignore lint/suspicious/noExplicitAny: Mocking fetch requires any
+      } as any)
+      .mockResolvedValueOnce({
+        ok: true,
+        // biome-ignore lint/suspicious/noExplicitAny: Mocking fetch requires any
+      } as any);
+
+    await r2Client.getSave('../weird id');
+    await r2Client.putSave('../weird id', new Uint8Array([1]));
+
+    expect(mockFetch).toHaveBeenNthCalledWith(1, '/api/saves/..%2Fweird%20id');
+    expect(mockFetch).toHaveBeenNthCalledWith(
+      2,
+      '/api/saves/..%2Fweird%20id',
+      expect.objectContaining({ method: 'PUT' }),
+    );
+  });
 });

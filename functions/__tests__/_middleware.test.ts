@@ -58,13 +58,24 @@ describe('functions/_middleware', () => {
     expect(response).toBe(nextResponse);
   });
 
-  it('serves Google site verification files directly', async () => {
-    const { context, next } = createContext('https://abc123.dexhelper.pages.dev/googleabc123.html');
+  it('serves Google site verification file only when token matches env config', async () => {
+    const { context, next } = createContext('https://abc123.dexhelper.pages.dev/googleabc123.html', {
+      GOOGLE_SITE_VERIFICATION_TOKEN: 'abc123',
+    });
 
     const response = await onRequest(context);
 
     expect(next).not.toHaveBeenCalled();
     expect(response.status).toBe(200);
     expect(await response.text()).toBe('google-site-verification: googleabc123.html');
+  });
+
+  it('returns 404 for Google site verification requests when token is unconfigured or mismatched', async () => {
+    const { context, next } = createContext('https://abc123.dexhelper.pages.dev/googleabc123.html');
+
+    const response = await onRequest(context);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(response.status).toBe(404);
   });
 });

@@ -1,16 +1,34 @@
 import type { PagesFunction } from '@cloudflare/workers-types';
 import type { Env } from '../../types/env';
+import { timingSafeEqualSecret } from '../../utils/security';
 import { getActiveChannels, saveActiveChannels } from '../../utils/webhook-manager';
 
-export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
-  const resourceState = request.headers.get('x-goog-resource-state');
+const MAX_FILE_ID_LENGTH = 256;
 
-  if (resourceState === 'sync') {
-    return new globalThis.Response('Sync successful', { status: 200 }) as any;
+export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
+  const expectedSecret = env.GOOGLE_DRIVE_WEBHOOK_SECRET;
+  if (!expectedSecret) {
+    return new globalThis.Response('Unauthorized', { status: 401 }) as any;
   }
 
-  if (resourceState === 'update' || resourceState === 'add') {
+  const resourceState = request.headers.get('x-goog-resource-state');
+
+  if (resourceState === 'sync' || resourceState === 'update' || resourceState === 'add') {
+    const channelToken = request.headers.get('x-goog-channel-token');
+    if (!(await timingSafeEqualSecret(channelToken, expectedSecret))) {
+      return new globalThis.Response('Unauthorized', { status: 401 }) as any;
+    }
+
+    if (resourceState === 'sync') {
+      return new globalThis.Response('Sync successful', { status: 200 }) as any;
+    }
+
     return new globalThis.Response('Webhook received', { status: 200 }) as any;
+  }
+
+  const providedSecret = request.headers.get('x-webhook-secret');
+  if (!(await timingSafeEqualSecret(providedSecret, expectedSecret))) {
+    return new globalThis.Response('Unauthorized', { status: 401 }) as any;
   }
 
   // Safe body parsing
@@ -24,9 +42,15 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
     // ignore parse errors
   }
 
-  // Handle registration request ONLY if it contains our secret and is properly formatted
-  // Though this endpoint bypasses Access, we still need basic protection for the registration flow
-  if (body?.register && body.fileId && body.token) {
+  // Handle authenticated registration request
+  if (
+    body?.register &&
+    typeof body.fileId === 'string' &&
+    body.fileId.length > 0 &&
+    body.fileId.length <= MAX_FILE_ID_LENGTH &&
+    typeof body.token === 'string' &&
+    body.token.length > 0
+  ) {
     const fileId = encodeURIComponent(body.fileId);
     const url = `https://www.googleapis.com/drive/v3/files/${fileId}/watch`;
     try {
@@ -39,7 +63,8 @@ export const onRequestPost: PagesFunction<Env> = async ({ request, env }) => {
         body: JSON.stringify({
           id: crypto.randomUUID(),
           type: 'web_hook',
-          address: `${new URL(request.url).origin}/api/webhooks/drive`
+          address: `${new URL(request.url).origin}/api/webhooks/drive`,
+          token: expectedSecret,
         })
       });
       if (!response.ok) {

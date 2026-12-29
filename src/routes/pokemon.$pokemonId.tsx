@@ -5,10 +5,29 @@ import { useParsedSaveData } from '../contexts/EmulatorContext';
 import { useStore } from '../store';
 import { pokemonListQueryOptions } from '../utils/pokemonQueries';
 
+function isSafeInternalRoute(value: unknown): value is string {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.startsWith('//') ||
+    value.includes('\\') ||
+    /\s/.test(value)
+  ) {
+    return false;
+  }
+  for (let i = 0; i < value.length; i++) {
+    const code = value.charCodeAt(i);
+    if (code < 0x20 || code === 0x7f) {
+      return false;
+    }
+  }
+  return true;
+}
+
 export const Route = createFileRoute('/pokemon/$pokemonId')({
   validateSearch: (search: Record<string, unknown>) => {
     return {
-      from: typeof search['from'] === 'string' ? search['from'] : '/',
+      from: isSafeInternalRoute(search['from']) ? search['from'] : '/',
     };
   },
   component: PokemonPage,

@@ -8,8 +8,10 @@ export const MAX_EXECUTION_TIME_MS = 10000;
 export async function downloadFileFromGoogleDrive(env: Env, fileId: string): Promise<ArrayBuffer> {
   const token = await getGoogleDriveAccessToken(env);
 
+  const encodedFileId = encodeURIComponent(fileId);
+
   // 1. Check file metadata (size) before initiating download
-  const metadataUrl = `https://www.googleapis.com/drive/v3/files/${fileId}?fields=size`;
+  const metadataUrl = `https://www.googleapis.com/drive/v3/files/${encodedFileId}?fields=size`;
   const metadataResponse = await fetch(metadataUrl, {
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -27,7 +29,7 @@ export async function downloadFileFromGoogleDrive(env: Env, fileId: string): Pro
     }
   }
 
-  const url = `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`;
+  const url = `https://www.googleapis.com/drive/v3/files/${encodedFileId}?alt=media`;
 
   // 2. Setup AbortController for timeout
   const controller = new AbortController();
