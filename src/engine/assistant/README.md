@@ -6,19 +6,22 @@ The `suggestionEngine.ts` module is the core intelligence of the application, re
 
 The engine operates on a synchronous pipeline that evaluates missing Pokédex entries against offline-first metadata (such as locations, encounter rates, evolutions, and events). It aggregates suggestions, deduplicates them, and ranks them by priority so the user sees the most immediately actionable advice first.
 
-The core orchestrator is `generateSuggestions`, which delegates evaluation to specific generation sub-helpers:
-- **`generateCatchSuggestions`**: Evaluates wild encounters. It prioritizes "Local Catches" (on the exact map the player is standing) followed by "Nearby Catches" (within 1-8 map transitions, resolved via `gen1Graph`/`gen2Graph`).
-- **`generateGiftAndTradeSuggestions`**: Handles in-game NPC trades, static/gift encounters, and unobtainable versions exclusives.
-- **`generateEvolutionAndBreedingSuggestions`**: Analyzes the player's physical party and PC box instances to find ready-to-evolve pre-evolutions (by level-up, stones, trade, or happiness) or breedable candidates.
+The core orchestrator is `generateSuggestions`, which delegates evaluation to focused generators:
+- **`generateCatchSuggestions` (`generators/catchGenerator.ts`):** Evaluates wild encounters, weather anomalies, and roamers. Prioritizes "Local Catches" (current map) followed by "Nearby Catches" (within 1–8 map transitions, resolved via `gen1Graph`, `gen2Graph`, or `gen3Graph`).
+- **`generateGiftAndTradeSuggestions` (`generators/tradeGenerator.ts`):** Handles in-game NPC trades, static/gift encounters, and unobtainable version exclusives.
+- **`generateEvolutionSuggestions` (`generators/evolutionGenerator.ts`):** Analyzes physical party and PC box instances for ready or pending evolutions (level-up, stones, held items, trade, happiness, beauty, or personality-based).
+- **`generateBreedingSuggestions` (`generators/breedGenerator.ts`):** Evaluates Gen 2 and Gen 3 Daycare breeding candidates for missing base evolutions.
 
 ## Priority System
 
 Suggestions are scored with a `priority` integer. Higher values appear at the top of the UI.
-- **120**: Local Catches (Current map).
-- **100-119**: Nearby Catches (Inverse scaling based on distance).
-- **90-95**: Ready-to-Evolve (Required level reached, or player holds the required evolution stone).
-- **70-89**: Pending Evolutions, NPC Trades, and Event Pokémon.
-- **10**: Unobtainable/Version Exclusive (Requires external Link Cable trade).
+- **1000**: Critical blockers (e.g., Gen 1/2 PC Box Full warnings).
+- **120**: Local Catches (current map).
+- **115**: Active Weather Anomalies and Gen 3 Roamer alerts.
+- **10–110** (primary) / **5–100** (secondary): Nearby Catches, scaling inversely with map distance (`110 - dist * 12` / `100 - dist * 12`).
+- **80–95**: Breeding suggestions and ready-to-evolve Pokémon (`90–95` ready with level/stone/held item; `40–85` pending evolutions).
+- **50–85**: NPC Trades, static/gift encounters, roamers, and Match Call / era-specific specials (capped at `<= 45` when gated by missing HMs/requirements).
+- **10**: Unobtainable / Version Exclusive (requires external Link Cable trade).
 
 ## O(1) Performance Optimizations
 
@@ -32,7 +35,7 @@ Several key optimizations ("Bolt" flags) are implemented:
 
 ## Strategy Pattern
 
-The engine employs a Strategy Pattern (`AssistantStrategy`) to abstract Generation-specific mechanical differences:
+The engine employs a Strategy Pattern (`AssistantStrategy` in `strategies/gen1Strategy.ts`, `gen2Strategy.ts`, `gen3Strategy.ts`) to abstract generation-specific mechanical differences:
 - `resolveMapAid`: Normalizes internal map IDs into Area IDs.
-- `getMapDistance`: Specific map graph implementations for Kanto (Gen 1) and Johto/Kanto (Gen 2).
-- `getSpecialSuggestions`: Rules distinct to an era (e.g., Gen 1 Box Full warnings vs Gen 2 breeding).
+- `getMapDistance`: Map graph implementations for Kanto (Gen 1), Johto/Kanto (Gen 2), and Hoenn/Kanto (Gen 3).
+- `getSpecialSuggestions`: Era-specific rules (Gen 1/2 Box Full warnings, Gen 2 Kurt/Daycare/Bug-Catching Contest reminders, Gen 2/3 roaming legendaries, and Gen 3 Match Call rematches).

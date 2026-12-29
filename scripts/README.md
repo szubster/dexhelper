@@ -11,9 +11,13 @@ Extracts, compacts, and maps Pokémon encounter, evolution, and location data fr
 *   **Data Source:** The master branch of [`PokeAPI/api-data`](https://github.com/PokeAPI/api-data.git). This is cloned shallowly to `scratch/temp_pokeapi` to avoid repeated network payloads.
 *   **Inputs:** Raw JSON files from the PokeAPI `v2` directory (e.g., `pokemon/`, `pokemon-species/`, `location-area/`, `evolution-chain/`).
 *   **Outputs:**
-    *   `data/db/pokemon.jsonl` - Compact metadata for Gen 1 & Gen 2 Pokémon.
+    *   `data/db/pokemon.jsonl` - Compact metadata for Gen 1–3 Pokémon (386 species).
     *   `data/db/encounters.jsonl` - Mapped encounter rates, levels, and methods.
     *   `data/db/locations.jsonl` - Contains computed All-Pairs Shortest Paths (via Floyd-Warshall) and `prnt` relationships to resolve indoor maps to outdoor hubs.
+    *   `data/db/moves.jsonl` - Compact move metadata across Gen 1–3.
+    *   `data/db/items.jsonl` - Item metadata with per-generation internal item IDs.
+    *   `data/db/berries.jsonl` - Gen 3 berry metadata (growth time, firmness, flavors).
+    *   `data/db/gen3_match_call.jsonl` - Gen 3 Emerald Match Call trainer registry.
     *   `data/db/metadata.json` - Tracks the upstream PokeAPI SHA and generation timestamp.
 
 ## `generateMapLocations.ts`

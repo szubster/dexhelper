@@ -9,9 +9,9 @@
  * **Data Sources:**
  * - **PokeAPI Data Repository:** Cloned dynamically from `https://github.com/PokeAPI/api-data.git`.
  *   This provides the raw JSON for Pokemon metadata, encounters, evolutions, moves, and items.
- * - **Decompiled ROM Mappings:** Static mapping configurations (e.g., `src/data/gen1/mapping.ts`,
- *   `src/data/gen2/mapping.ts`, `src/data/gen3/mapping.ts`) bridge PokeAPI's location IDs with
- *   the internal Map IDs used by the actual Game Boy game code (necessary for save file parsing).
+ * - **Decompiled ROM Mappings:** Static mapping configurations (e.g., `scripts/data/gen1/mapping.ts`,
+ *   `scripts/data/gen2/mapping.ts`, `scripts/data/gen3/mapping.ts`) bridge PokeAPI's location IDs with
+ *   the internal Map IDs used by the actual Game Boy / GBA game code (necessary for save file parsing).
  *
  * **Input:**
  * 1. Clones the entire PokeAPI `api-data` repository into a temporary scratch folder.
@@ -25,6 +25,7 @@
  * - `moves.jsonl`
  * - `items.jsonl`
  * - `berries.jsonl`
+ * - `gen3_match_call.jsonl`
  * - `metadata.json` (tracking the upstream commit SHA for caching/invalidation).
  *
  * These artifacts are shipped with the application and loaded into IndexedDB by the client.

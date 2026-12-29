@@ -39,6 +39,63 @@
 
 export * from '../gen3/ribbons/constants';
 
+import { BERRY_TREE_LOCATIONS } from '../../gen3/berryPatches/berryLocations';
+import { type Gen3FameCheckerData, parseGen3FameChecker } from '../../gen3/fameChecker/parser';
+import { extractFeebasSeed } from '../../gen3/feebas';
+import { parseGen3MatchCall } from '../../gen3/matchCall/parser';
+import {
+  SECRET_BASE_OFFSET_EMERALD,
+  SECRET_BASE_OFFSET_RS,
+  SECRET_BASE_SIZE,
+  SECRET_BASES_COUNT,
+} from '../../gen3/secretBase/constants';
+import { parseSecretBaseRecord } from '../../gen3/secretBase/parser';
+import { extractGen3StaticEncounterFlags } from '../../gen3/staticEncounters';
+import {
+  parseGen3BattleFrontierSymbols,
+  parseGen3BattleFrontierWinStreaks,
+  parseGen3BattlePoints,
+  parseGen3TotalBattlePoints,
+} from '../gen3/battleFrontier/parser';
+import { parseRSBattleTowerWinStreaks } from '../gen3/battleTower/parser';
+import { parseGen3BerryTrees } from '../gen3/berry/parser';
+import {
+  CONDITION_BEAUTY_OFFSET,
+  CONDITION_COOL_OFFSET,
+  CONDITION_CUTE_OFFSET,
+  CONDITION_SHEEN_OFFSET,
+  CONDITION_SMART_OFFSET,
+  CONDITION_TOUGH_OFFSET,
+} from '../gen3/conditionStats/constants';
+import { parseGen3Daycare } from '../gen3/daycare/parser';
+import { parseGen3BerryPouch, parseGen3EventItems, parseGen3Inventory } from '../gen3/inventory/parser';
+import { parseGen3MissedItemsAndMilestones } from '../gen3/missedItems/parser';
+import { parseGen3MysteryGift } from '../gen3/mysteryGift';
+import { parseGen3NarrativeFlags } from '../gen3/narrative/parser';
+import {
+  FLAG_BATTLE_FRONTIER_TRADE_DONE,
+  FLAG_DID_CH_DING_TRADE,
+  FLAG_DID_ESPHERE_TRADE,
+  FLAG_DID_MARC_TRADE,
+  FLAG_DID_MIMIEN_TRADE,
+  FLAG_DID_MS_NIDO_TRADE,
+  FLAG_DID_NINA_TRADE,
+  FLAG_DID_SEELOR_TRADE,
+  FLAG_DID_TANGENY_TRADE,
+  FLAG_DID_ZYNX_TRADE,
+  FLAG_FORTREE_NPC_TRADE_COMPLETED,
+  FLAG_PACIFIDLOG_NPC_TRADE_COMPLETED,
+  FLAG_RUSTBORO_NPC_TRADE_COMPLETED,
+} from '../gen3/npcTrades/constants';
+import {
+  GEN3_EMERALD_EVENT_FLAGS_OFFSET,
+  GEN3_FRLG_EVENT_FLAGS_OFFSET,
+  getGen3EventFlagsOffset,
+  getGen3VarsOffset,
+} from '../gen3/offsets';
+import { parseGen3Pokeblocks } from '../gen3/pokeblock/parser';
+import { extractPokedexGaps } from '../gen3/pokedex/gaps';
+import { parseGen3Pokedex } from '../gen3/pokedex/parser';
 import {
   OBEDIENCE_FLAG_BIT,
   RIBBON_ARTIST_BIT,
@@ -117,85 +174,6 @@ import {
   FLAG_RECEIVED_TM_TORMENT,
   FLAG_RECEIVED_TM_WATER_PULSE,
 } from '../gen3/tmFlags/constants';
-import { isHoennVersion, parsePokerus, type SpindaSpotCoordinate } from './common';
-
-/**
- * @module gen3Parser
- *
- * Contains logic for parsing Generation 3 Game Boy Advance save files (Ruby, Sapphire, Emerald, FireRed, LeafGreen).
- *
- * ## Architecture Overview
- * Generation 3 uses a complex A/B bank flash memory architecture to prevent data corruption.
- * The game alternates writing between two 56KB blocks (`0x0000` and `0xe000`). Each block is
- * further divided into 14 4KB sections. The engine must scan both banks, verify the `0x08012025`
- * signature, and compare `saveIndex` values to locate the most recent, non-corrupted data block.
- *
- * - **SaveBlock1:** Contains player data, inventory, event flags, and active party Pokémon.
- * - **SaveBlock2:** Contains system data, PC storage, and global time values.
- *
- * Furthermore, individual Pokémon data structures are 100 bytes long, with a 48-byte encrypted
- * substructure block. The decryption key is derived from the Pokémon's Personality Value (PV)
- * XORed with the Original Trainer (OT) ID, and the substructure permutation (e.g., GAEM vs MGEA)
- * is determined by `PV % 24`.
- */
-
-import { BERRY_TREE_LOCATIONS } from '../../gen3/berryPatches/berryLocations';
-import { type Gen3FameCheckerData, parseGen3FameChecker } from '../../gen3/fameChecker/parser';
-import { extractFeebasSeed } from '../../gen3/feebas';
-import { parseGen3MatchCall } from '../../gen3/matchCall/parser';
-import {
-  SECRET_BASE_OFFSET_EMERALD,
-  SECRET_BASE_OFFSET_RS,
-  SECRET_BASE_SIZE,
-  SECRET_BASES_COUNT,
-} from '../../gen3/secretBase/constants';
-import { parseSecretBaseRecord } from '../../gen3/secretBase/parser';
-import { extractGen3StaticEncounterFlags } from '../../gen3/staticEncounters';
-import {
-  parseGen3BattleFrontierSymbols,
-  parseGen3BattleFrontierWinStreaks,
-  parseGen3BattlePoints,
-  parseGen3TotalBattlePoints,
-} from '../gen3/battleFrontier/parser';
-import { parseRSBattleTowerWinStreaks } from '../gen3/battleTower/parser';
-import { parseGen3BerryTrees } from '../gen3/berry/parser';
-import {
-  CONDITION_BEAUTY_OFFSET,
-  CONDITION_COOL_OFFSET,
-  CONDITION_CUTE_OFFSET,
-  CONDITION_SHEEN_OFFSET,
-  CONDITION_SMART_OFFSET,
-  CONDITION_TOUGH_OFFSET,
-} from '../gen3/conditionStats/constants';
-import { parseGen3Daycare } from '../gen3/daycare/parser';
-import { parseGen3BerryPouch, parseGen3EventItems, parseGen3Inventory } from '../gen3/inventory/parser';
-import { parseGen3MissedItemsAndMilestones } from '../gen3/missedItems/parser';
-import { parseGen3MysteryGift } from '../gen3/mysteryGift';
-import { parseGen3NarrativeFlags } from '../gen3/narrative/parser';
-import {
-  FLAG_BATTLE_FRONTIER_TRADE_DONE,
-  FLAG_DID_CH_DING_TRADE,
-  FLAG_DID_ESPHERE_TRADE,
-  FLAG_DID_MARC_TRADE,
-  FLAG_DID_MIMIEN_TRADE,
-  FLAG_DID_MS_NIDO_TRADE,
-  FLAG_DID_NINA_TRADE,
-  FLAG_DID_SEELOR_TRADE,
-  FLAG_DID_TANGENY_TRADE,
-  FLAG_DID_ZYNX_TRADE,
-  FLAG_FORTREE_NPC_TRADE_COMPLETED,
-  FLAG_PACIFIDLOG_NPC_TRADE_COMPLETED,
-  FLAG_RUSTBORO_NPC_TRADE_COMPLETED,
-} from '../gen3/npcTrades/constants';
-import {
-  GEN3_EMERALD_EVENT_FLAGS_OFFSET,
-  GEN3_FRLG_EVENT_FLAGS_OFFSET,
-  getGen3EventFlagsOffset,
-  getGen3VarsOffset,
-} from '../gen3/offsets';
-import { parseGen3Pokeblocks } from '../gen3/pokeblock/parser';
-import { extractPokedexGaps } from '../gen3/pokedex/gaps';
-import { parseGen3Pokedex } from '../gen3/pokedex/parser';
 import { parseGen3TrainerDefeatFlags, parseGen3TrainerRematchFlags } from '../gen3/trainerFlags/parser';
 import { parseTrickHouse } from '../gen3/trickHouse/parser';
 import { extractWeatherAnomaly } from '../gen3/weatherAnomaly/extractor';
@@ -215,7 +193,7 @@ import type {
   Gen3TVShow,
   PokemonInstance,
 } from './common';
-import { decodeGen3String } from './common';
+import { decodeGen3String, isHoennVersion, parsePokerus, type SpindaSpotCoordinate } from './common';
 
 const SIGNATURE = 0x08012025;
 const SIGNATURE_OFFSET = 0x0ff8;
@@ -674,11 +652,6 @@ export const GEN3_GAME_STATS_OFFSET_FRLG = 0x1200;
 export const GAME_STAT_ENTERED_HOF_ID = 10;
 export const BYTES_PER_GAME_STAT = 4;
 
-/**
- * Maps National Dex IDs to their inclusion in the Regional Hoenn Pokédex.
- * Used to calculate the `hoennDexCount` stat since the save file only tracks
- * Pokédex completion globally via National Dex flags.
- */
 import { HOENN_DEX_NATIONAL_IDS } from '../gen3/pokedex/constants';
 
 /**
@@ -759,53 +732,6 @@ function getLatestSectionOffset(view: DataView, targetSectionId: number): number
   // Fallback: If only one bank is valid (e.g. the other was corrupted during saving), use it
   return sectionOffsetA !== -1 ? sectionOffsetA : sectionOffsetB;
 }
-
-/**
- * Performs a structural check to verify if the binary data is a valid Generation 3 save.
- * Placeholder implementation for scaffolding.
- *
- * @param view - The raw save file DataView.
- * @returns True if the structure looks like a valid Gen 3 save.
- */
-
-/**
- * Performs a structural check to verify if the binary data is a valid Generation 3 save.
- *
- * @remarks
- * **Why is this currently stubbed?**
- * Unlike Gen 1 and Gen 2 which use simple SRAM, Gen 3 games use a flash memory chip
- * with an A/B bank rotation system (`0x0000` and `0xe000`) to prevent corruption during saves.
- * A proper validation requires scanning all 14 sectors in both banks to locate the `0x08012025`
- * signature and verifying the checksums of the most recent `saveIndex`. Because the actual
- * `parseGen3` function performs this exhaustive scan anyway, this check is currently bypassed
- * (returning false) until a lightweight signature-only scanner is implemented to prevent
- * double-reading the memory blocks during initial file detection.
- *
- * @param view - The raw save file DataView.
- * @returns True if the structure looks like a valid Gen 3 save.
- */
-
-/**
- * Extracts the PV and IVs for a Gen 3 Pokémon.
- *
- * @param view - The raw save file DataView.
- * @param offset - The memory offset to the start of the 100-byte Pokémon structure.
- * @returns An object containing the IVs and the PV.
- * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
- */
-/**
- * Reconstructs the contiguous PC Buffer from Gen 3 save sections 5 through 13.
- *
- * @remarks
- * **Architecture Note:**
- * Gen 3 PC Box data is spread across multiple 4KB sections (sections 5 through 13).
- * Before individual Pokémon can be parsed, those scattered sections must be concatenated into
- * a single contiguous buffer (`pcBufferView`).
- *
- * @param view - The raw save file DataView.
- * @returns A Uint8Array containing the contiguous PC Buffer.
- * @throws RangeError if a required section is out of bounds or missing.
- */
 
 function extractGen3GameVersion(view: DataView, section0Offset: number): GameVersion {
   const code = view.getUint32(section0Offset + 0x00ac, true);
@@ -1331,51 +1257,9 @@ export function parseGen3EggSteps(
 }
 
 /**
- * Parses the Gen 3 Roamer data (e.g., Latias or Latios) from the save file.
- *
- * **Version-Specific Memory Shifts:**
- * The roamer data block does not have a fixed location; it shifts significantly depending
- * on the game engine version due to differing lengths of preceding data structures
- * (like PC items, mail, or battle tower stats):
- * - Ruby/Sapphire: `SaveBlock1 + 0x3144`
- * - Emerald: `SaveBlock1 + 0x31dc`
- * - FireRed/LeafGreen: `SaveBlock1 + 0x30d0`
- *
- * **Binary Data Structure:**
- * - `Bytes 0-3`: A 32-bit little-endian integer containing the packed Individual Values (IVs).
- *   The IVs are densely packed as six 5-bit sequences:
- *   - HP (bits 0-4), Attack (bits 5-9), Defense (bits 10-14),
- *   - Speed (bits 15-19), Sp. Attack (bits 20-24), Sp. Defense (bits 25-29).
- * - `Bytes 4-7`: The 32-bit Personality Value (PV).
- * - `Bytes 8-9`: The 16-bit Species ID.
- * - `Bytes 10-11`: Current HP.
- * - `Byte 12`: Level.
- * - `Byte 13`: Status Condition.
- * - `Byte 19`: Active boolean flag (determines if the roamer is currently roaming or caught/fainted).
- *
- * *Note:* Gen 3 Pokémon roamer map locations are stored in dynamic EWRAM while the game is running
- * and are *not* serialized into the .sav battery save file. Therefore, only static attributes can be extracted.
- *
- * **Why memory offsets shift:**
- * Game Freak continually modified the SaveBlock1 layout throughout Generation 3 to accommodate
- * new mechanics. For example, FireRed/LeafGreen removed Secret Bases and Contests, while Emerald
- * added Battle Frontier data, causing the Roamer block to shift to different static offsets
- * across releases (`0x3144` in RS, `0x31dc` in Emerald, `0x30d0` in FRLG).
- *
- * **Data Packing:**
- * To conserve memory, all 6 Individual Values (IVs) are bit-packed into a single 32-bit integer,
- * rather than stored as separate bytes.
- *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
- * @param gameVersion - The detected game version used to apply the correct memory shift.
- * @returns An object containing the extracted roamer data, including unpacked IVs.
- * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
- */
-/**
  * Generic DataView parser for extracting Gen 3 Roamer data structures.
  *
- * @param dataView - The raw save file DataView.
+ * @param dataView - The SaveBlock1 (or raw save) DataView.
  * @param offset - The memory offset to the start of the roamer structure.
  * @returns The parsed Gen3RoamerData object.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
@@ -1430,14 +1314,14 @@ export function parseGen3RoamerStruct(dataView: DataView, offset: number): Gen3R
  * - Emerald: `SaveBlock1 + 0x31dc` (`GEN3_ROAMER_OFFSET_EMERALD`)
  * - FireRed / LeafGreen: `SaveBlock1 + 0x30d0` (`GEN3_ROAMER_OFFSET_FRLG`)
  *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The memory offset where active SaveBlock1 starts.
+ * @param view - Stitched SaveBlock1 DataView (with `saveBlock1Offset = 0`) or raw DataView containing contiguous SaveBlock1 bytes.
+ * @param saveBlock1Offset - Base byte offset of SaveBlock1 within `view` (`0` for stitched `saveBlock1View`).
  * @param gameVersion - Detected or forced Gen 3 game version.
  * @returns The parsed roamer state, including contest condition stats and unpacked IVs.
  * @throws {Error} If reading outside the buffer boundaries occurs.
  *
  * @example
- * const roamer = parseGen3Roamer(view, saveBlock1Offset, 'emerald');
+ * const roamer = parseGen3Roamer(saveBlock1View, 0, 'emerald');
  * if (roamer.isActive) {
  *   console.log(`Roamer ${roamer.speciesId} is at ${roamer.hp} HP`);
  * }
@@ -1526,8 +1410,8 @@ export function parseGen3TVBlock(view: DataView, offset: number): Gen3TVShow[] {
  * each taking 36 bytes. The first byte identifies the event `kind` (21 to 40 for Mix Records),
  * and the second byte acts as an `active` boolean flag.
  *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
+ * @param view - Stitched SaveBlock1 DataView containing the TV Shows block.
+ * @param offset - Byte offset of the TV Shows array within `view`.
  * @returns An array of inherited Mix Record events.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
  */
@@ -1556,23 +1440,10 @@ export function parseGen3MixRecords(view: DataView, offset: number) {
 }
 
 /**
- * Parses Active Swarm (Mass Outbreak) data from a Gen 3 save file.
- *
- * @remarks
- * Mass outbreak events are stored within the TV Show array. Shows with a specific
- * kind (e.g., 41) indicate a mass outbreak. We scan the array to extract the active
- * swarm data (species, location, and days remaining).
- *
- * @param view - The raw save file DataView.
- * @param offset - The offset within the buffer to read the TV Shows array from.
- * @returns An object containing the extracted Gen3ActiveSwarm data or undefined if none found.
- * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
- */
-/**
  * Extracts the Volcanic Ash gather count from a Gen 3 save file.
  *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The absolute offset of SaveBlock1.
+ * @param view - Stitched SaveBlock1 DataView (with `saveBlock1Offset = 0`) or contiguous SaveBlock1 DataView.
+ * @param saveBlock1Offset - Base byte offset of SaveBlock1 within `view`.
  * @param version - The specific game version.
  * @returns The amount of Volcanic Ash gathered.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
@@ -1703,20 +1574,10 @@ export function parseGen3MirageIslandValue(view: DataView, offset: number): numb
 }
 
 /**
- * Extracts all relevant game data from a Gen 3 save.
- * Placeholder implementation for scaffolding.
- *
- * @param view - The raw save file DataView.
- * @param gameVersion - An optional game version override.
- * @returns The fully parsed and structured SaveData object.
- * @throws Error - Gen 3 parsing not implemented yet, or "Corrupted Save File" on RangeError.
- */
-
-/**
  * Parses Secret Base records from a Gen 3 save file.
  *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
+ * @param view - Stitched SaveBlock1 DataView (with `saveBlock1Offset = 0`) or contiguous SaveBlock1 DataView.
+ * @param saveBlock1Offset - Base byte offset of SaveBlock1 within `view`.
  * @param gameVersion - The detected game version used to apply the correct memory shift.
  * @returns An array of active secret base locations.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
@@ -2413,11 +2274,11 @@ export function parseGen3PokeNews(
  * @remarks
  * **Binary Data Structure:**
  * Move tutor usage in Emerald is tracked via specific event flags packed into a multi-byte sequence
- * starting at `SaveBlock1 + 0x02f0 + 0x36` (Byte 1) and `0x37` (Byte 2).
+ * starting at `SaveBlock1 + 0x1270 + 0x36` (Byte 1) and `0x37` (Byte 2) (`GEN3_EMERALD_EVENT_FLAGS_OFFSET`).
  * Each tutor move is assigned a specific bit within these bytes.
  *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
+ * @param view - Stitched SaveBlock1 DataView (with `saveBlock1Offset = 0`) or contiguous SaveBlock1 DataView.
+ * @param saveBlock1Offset - Base byte offset of SaveBlock1 within `view`.
  * @returns An object containing boolean flags for each move tutor.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
  */
@@ -2447,22 +2308,6 @@ export function parseGen3EmeraldMoveTutors(view: DataView, saveBlock1Offset: num
   }
 }
 
-/**
- * Parses the FRLG Move Tutor usage flags.
- *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
- * @returns An object containing boolean flags for each move tutor.
- * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
- */
-/**
- * Parses the NPC trade completion flags from a Gen 3 RSE save file.
- *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
- * @returns An object containing boolean statuses for each RSE NPC trade.
- * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
- */
 export { parseGen3LotteryNumber } from '../gen3/lottery/parser';
 
 export const GEN3_TM_HM_MOVE_MAP: Record<number, number> = {
@@ -2561,19 +2406,10 @@ export function parseGen3SecurityKey(view: DataView, section0Offset: number, gam
 }
 
 /**
- * Parses the TM/HM pocket from the Gen 3 save file.
- *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
- * @param gameVersion - The detected game version.
- * @param securityKey - The 32-bit security key extracted from Section 0.
- * @returns An array of TM/HM items mapped to their corresponding moves.
- */
-/**
  * Parses the Items pocket from the Gen 3 save file to extract Shoal Salt and Shoal Shells counts.
  *
- * @param view - The raw save file DataView.
- * @param saveBlock1Offset - The resolved memory offset to the active SaveBlock1.
+ * @param view - Stitched SaveBlock1 DataView (with `saveBlock1Offset = 0`) or contiguous SaveBlock1 DataView.
+ * @param saveBlock1Offset - Base byte offset of SaveBlock1 within `view`.
  * @param gameVersion - The detected game version.
  * @param securityKey - The 32-bit security key extracted from Section 0.
  * @returns An object containing the counts of shells and salt.

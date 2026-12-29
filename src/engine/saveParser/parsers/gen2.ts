@@ -404,37 +404,6 @@ function detectGen2GameVersion(owned: Set<number>, seen: Set<number>): GameVersi
 }
 
 /**
- * Performs a structural check to verify if the save file is a valid Generation 2 save.
- *
- * **Why check both offsets?**
- * Gen 2 memory blocks shifted significantly between Gold/Silver and Crystal. The active Party block
- * starts at `0x288A` in G/S and `0x2865` in Crystal.
- * If the main save checksum is corrupt, we fallback to parsing these exact offsets.
- * We dynamically check the `countOffset` based on the `crystal` flag, ensuring the party count
- * is valid (<= 6), correctly terminated with `0xFF`, and contains valid internal Pokémon IDs.
- *
- * @param view - The raw save file view.
- * @param crystal - Whether to test offsets specific to Pokémon Crystal.
- * @returns True if the structure looks like a valid Gen 2 save for the specified game type.
- */
-
-/**
- * Extracts all relevant game data (party, PC boxes, inventory, Pokédex, etc.) from a Gen 2 save.
- *
- * Unlike Gen 1 where offsets are mostly static (with minor shifts in Yellow), Gen 2 memory offsets
- * differ significantly between Gold/Silver and Crystal due to engine additions (like the Battle Tower)
- * shifting data blocks down in memory.
- *
- * This function dynamically determines the correct memory map by probing both potential party offset
- * locations (0x288a for GS, 0x2865 for Crystal). Since party sizes are strictly bounded between 1-6,
- * reading a valid count at one offset and an invalid value at the other reliably identifies the version.
- *
- * @param view - The raw save file DataView.
- * @param forceCrystal - An optional boolean flag to override dynamic detection and force the parser to use Crystal memory offsets. Useful for uninitialized early-game saves.
- * @returns The fully parsed and structured SaveData object.
- */
-
-/**
  * Parses the player's seen and caught Pokédex data.
  *
  * **Bitfield Layout:**

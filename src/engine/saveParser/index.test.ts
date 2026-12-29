@@ -101,7 +101,7 @@ describe('saveParser - Error Handling and Fallbacks', () => {
     buffer[0x288b] = 0x00;
 
     await expect(() => parseSaveFile(buffer.buffer)).rejects.toThrow(
-      'Could not detect a valid Pokémon Red/Blue/Yellow or Gold/Silver/Crystal save file. Please ensure you are uploading a .sav file from a Gen 1 or Gen 2 game.',
+      'Could not detect a valid Pokémon Red/Blue/Yellow, Gold/Silver/Crystal, or Ruby/Sapphire/Emerald/FireRed/LeafGreen save file. Please ensure you are uploading a .sav file from a Gen 1, Gen 2, or Gen 3 game.',
     );
   });
   it('should fallback to gen2 (gold/silver) if checksum invalid but structurally valid', async () => {

@@ -17,5 +17,6 @@ To determine the distance to a target from an indoor location, the engine recurs
 
 ## Generation-Specific Map IDs
 
-*   **Generation 1:** Map IDs are sequential numbers (0 to ~255).
-*   **Generation 2:** Game Boy memory arrays for Johto are segmented into Map Groups. Therefore, Gen 2 map IDs must be resolved using a bit-shifted composite key: `(group << 8) | id`. This ensures unique map graph IDs across regions.
+*   **Generation 1:** Map IDs are sequential numbers (0 to ~255), exposed via `gen1Graph.ts` (default fallback map ID `10`).
+*   **Generation 2:** Game Boy memory arrays for Johto are segmented into Map Groups. Therefore, Gen 2 map IDs are resolved using a bit-shifted composite key: `(group << 8) | id` via `gen2Graph.ts` (default fallback `0x0306`).
+*   **Generation 3:** Handled by `gen3Graph.ts` (delegating to unified `getDistanceToMap` with `generation = 3` and fallback map ID `0`), using build-time map graphs from `scripts/data/gen3/mapping.ts`.

@@ -65,17 +65,11 @@ export function isGen2Save(view: DataView, crystal: boolean): boolean {
 }
 
 /**
- * Stubs the detection for Generation 3 save files.
- *
- * **Architecture Note:**
- * Generation 3 uses a complex A/B flash bank system with multiple checksums per sector,
- * so its initial detection heavily relies on a structural fallback path in `index.ts`
- * (scanning for signatures across sections) rather than a simple contiguous block heuristic here.
- * As a result, this function is currently stubbed to prevent false positives and will always
- * return false unless a RangeError occurs during bounds checking.
+ * Detects Generation 3 flash save files by scanning both 56 KB A/B banks (`0x0000` and `0xE000`)
+ * across all 14 4 KB sectors for the Gen 3 footer signature (`0x08012025` at `+0x0FF8`).
  *
  * @param view - The raw save file DataView.
- * @returns Always returns false.
+ * @returns True if at least one valid Gen 3 sector signature is found.
  */
 const GEN3_SIGNATURE = 0x08012025;
 const GEN3_SIGNATURE_OFFSET = 0x0ff8;

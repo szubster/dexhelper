@@ -270,21 +270,6 @@ function detectGen1GameVersion(
 }
 
 /**
- * Performs a structural check to verify if the binary data is a valid Generation 1 save.
- *
- * **Why these specific checks?**
- * Gen 1 save files lack robust block checksums. If the main save checksum (`0x3523`) is corrupted,
- * we must fallback to structural heuristics to prove the file is indeed a Gen 1 save.
- * We do this by checking the active Party Pokémon block, which always starts at `PARTY_COUNT_OFFSET`:
- * 1. The byte at `PARTY_COUNT_OFFSET` represents the number of Pokémon in the party (must be <= PARTY_MAX_MONS).
- * 2. The subsequent array of species IDs starting at `PARTY_DATA_START_OFFSET` must be explicitly terminated with `0xFF`.
- * 3. The internal IDs before the terminator must map to valid species.
- *
- * @param view - The raw save file DataView.
- * @returns True if the structure looks like a valid Gen 1 save.
- */
-
-/**
  * Parses the Hall of Fame records from a Gen 1 save.
  *
  * @param view - The raw save file DataView.
@@ -337,22 +322,6 @@ function parseGen1HallOfFameRecords(view: DataView, hallOfFameCount: number, tra
 
   return records;
 }
-
-/**
- * Extracts all relevant game data (party, PC boxes, inventory, Pokédex, etc.) from a Gen 1 save.
- *
- * Gen 1 save file structures differ slightly based on version and region. Notably, Yellow version
- * shifted many memory offsets by +1 byte compared to Red/Blue. Japanese versions also have different
- * string encodings and lengths which affect offset calculations.
- *
- * This parser probes both potential Pokédex offsets (0x25A3 for R/B, 0x25A4 for Yellow) and uses
- * padding bit correctness to dynamically detect the offset shift before extracting the rest of the
- * save data. It relies on `detectGen1GameVersion` internally to infer the exact version if not forced.
- *
- * @param view - The raw save file DataView.
- * @param forcedVersion - An optional game version override, used to bypass heuristics if the user manually specifies it.
- * @returns The fully parsed and structured SaveData object.
- */
 
 /**
  * Determines the specific Game Boy version (Red/Blue vs Yellow) by evaluating heuristics
@@ -633,23 +602,6 @@ export function* iterateGen1PCBoxes(
   }
 }
 
-/**
- * Orchestrates the full extraction of a Generation 1 (Red/Blue/Yellow) save file.
- *
- * **Extraction Flow & Memory Architecture:**
- * 1. **Initial Probing:** Reads the trainer name (`0x2598`) and party (`0x2F2C`).
- * 2. **Version Detection & Alignment:** Red/Blue and Yellow have slightly different internal
- *    data structures (Yellow offsets much of the save by `+1` byte to accommodate Pikachu's friendship).
- *    Because the save file doesn't explicitly declare its version, we pass the parsed party and
- *    trainer data to `detectVersionAndOffsets` to heuristically determine the version and the required
- *    `offsetShift`.
- * 3. **Data Extraction:** Uses the calculated `offsetShift` to align reading of the full party,
- *    PC boxes (WRAM + SRAM), inventory, badges, and event flags.
- *
- * @param view - The raw binary save file wrapper, initialized with ArrayBuffer from `.sav` file upload.
- * @param forcedVersion - An optional version override (e.g., 'yellow', 'red') to bypass heuristic detection. Useful for modified ROM saves.
- * @returns The fully constructed SaveData object mapping binary offsets to structured JSON for the frontend.
- */
 /**
  * Extracts a Generation 1 Pokémon's raw 44-byte data (.pkm format) from the given DataView.
  *

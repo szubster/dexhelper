@@ -4,10 +4,10 @@ The `saveParser` module is responsible for reading raw binary Game Boy Pokémon 
 
 ## Architecture
 
-- **`index.ts` (Entry Point):** Determines whether the uploaded file is a Generation 1 or Generation 2 save. It calculates checksums across specific memory blocks and falls back to structural validation (like valid party counts and terminator bytes) if checksums are corrupted.
+- **`index.ts` (Entry Point):** Detects whether the uploaded file is a Generation 3, Generation 1, or Generation 2 save. It checks Gen 3 flash sector signatures (`>= 64 KB`, `0x08012025`) first so Gen 3 payload bytes cannot trigger false Gen 1/2 matches, then validates Gen 1/Gen 2 checksums with structural heuristics (`utils/detection.ts`) as a fallback for corrupted checksums.
 - **`parsers/gen1.ts`:** Handles Red, Blue, and Yellow saves.
 - **`parsers/gen2.ts`:** Handles Gold, Silver, and Crystal saves.
-- **`parsers/gen3.ts`:** Handles Ruby, Sapphire, Emerald, FireRed, and LeafGreen saves.
+- **`parsers/gen3.ts` & `gen3/`:** Handles Ruby, Sapphire, Emerald, FireRed, and LeafGreen saves, with canonical version-specific SaveBlock1 base offsets in `gen3/offsets.ts`.
 - **`parsers/common.ts`:** Contains shared utilities like text decoding (converting proprietary character encoding to UTF-8), IV/DV parsing (for stats and shiny checks), and type definitions.
 
 ## Memory Offsets & Heuristics
@@ -27,7 +27,10 @@ Gen 2 saves are significantly larger and employ a two-block system (a main save 
 ### Generation 3 (R/S/E/FR/LG)
 Generation 3 introduces a complex A/B flash memory architecture to prevent data corruption.
 - **Flash Memory Banks:** The game alternates writing between two 56KB blocks (`0x0000` and `0xE000`). Each block is further divided into 14 4KB sections.
-- **Section Resolution:** The parser must scan both banks, verify the signature (`0x08012025`), and compare `saveIndex` values to locate the most recent, non-corrupted data sections (SaveBlock1 for player data, SaveBlock2 for system data).
+- **Section Resolution & Buffer Stitching:** The parser scans both banks, verifies the signature (`0x08012025`), and compares `saveIndex` values to locate the most recent valid sections:
+  - **Section 0 (`SaveBlock2`):** Trainer metadata, Pokédex flags, options, security key, and Battle Frontier points/streaks.
+  - **Sections 1–4 (`SaveBlock1`):** Stitched into a contiguous logical buffer via `parseGen3SaveBlock1Buffer` for party, inventory, event flags (`gen3/offsets.ts`), script vars, berries, secret bases, and roamer data.
+  - **Sections 5–13 (`PokemonStorage`):** Stitched into a contiguous 33,744-byte PC buffer via `parseGen3PCBuffer`.
 - **Encrypted Structures:** Individual Pokémon data structures are 100 bytes long, with a 48-byte encrypted substructure block. The decryption key is derived from the Pokémon's Personality Value (PV) XORed with the Original Trainer (OT) ID, and the substructure permutation (e.g., GAEM vs MGEA) is determined by `PV % 24`.
 
 ## Why this matters?
