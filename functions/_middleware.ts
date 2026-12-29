@@ -6,7 +6,7 @@ export const onRequest: PagesFunction<Env> = async (context) => {
   const url = new URL(context.request.url);
 
   // Intercept Google domain verification files
-  if (/\/google([a-z0-9]+)\.html$/.test(url.pathname)) {
+  if (/^\/google([a-z0-9]+)\.html$/.test(url.pathname)) {
     return googleVerification(context);
   }
 

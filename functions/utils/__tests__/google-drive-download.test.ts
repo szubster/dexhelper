@@ -54,6 +54,36 @@ describe('downloadFileFromGoogleDrive', () => {
     expect(result).toBe(mockArrayBuffer);
   });
 
+  it('should URL-encode fileId in Google Drive API requests', async () => {
+    vi.mocked(getGoogleDriveAccessToken).mockResolvedValueOnce('mock-access-token');
+
+    const mockArrayBuffer = new ArrayBuffer(4);
+    (global.fetch as any)
+      .mockResolvedValueOnce({
+        ok: true,
+        json: async () => ({ size: '4' }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        arrayBuffer: async () => mockArrayBuffer,
+      });
+
+    const resultPromise = downloadFileFromGoogleDrive(mockEnv, '../weird?id=1&alt=json');
+    vi.runAllTimers();
+    await resultPromise;
+
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      1,
+      'https://www.googleapis.com/drive/v3/files/..%2Fweird%3Fid%3D1%26alt%3Djson?fields=size',
+      expect.anything(),
+    );
+    expect(global.fetch).toHaveBeenNthCalledWith(
+      2,
+      'https://www.googleapis.com/drive/v3/files/..%2Fweird%3Fid%3D1%26alt%3Djson?alt=media',
+      expect.anything(),
+    );
+  });
+
   it('should reject file if size exceeds maximum allowed size', async () => {
     const mockToken = 'mock-access-token';
     vi.mocked(getGoogleDriveAccessToken).mockResolvedValueOnce(mockToken);

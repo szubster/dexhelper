@@ -494,4 +494,23 @@ describe('parseGen1 - yellow version fallbacks', () => {
     const data = parseGen1(view);
     expect(data.gameVersion).toBe('yellow');
   });
+
+  it('should safely ignore out-of-range currentBoxCount (> 20) in corrupted Gen 1 saves', () => {
+    const buffer = new ArrayBuffer(32768);
+    const view = new DataView(buffer);
+
+    // Valid trainer name 'AB'
+    view.setUint8(0x2598, 0x80);
+    view.setUint8(0x2599, 0x81);
+    view.setUint8(0x259a, 0x50);
+
+    // Corrupted/uninitialized current box count (0xff = 255 > PC_MAX_BOX_MONS)
+    view.setUint8(0x30c0, 0xff);
+    // Put a valid species byte just past slot 20 to ensure it is never read
+    view.setUint8(0x30c1 + 25, 0x01);
+
+    const data = parseGen1(view);
+    expect(data.currentBoxCount).toBe(0);
+    expect(data.pc).toEqual([]);
+  });
 });
