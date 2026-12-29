@@ -6,7 +6,7 @@ import type { Suggestion } from '../strategies/types';
 import type { AssistantApiData } from '../suggestionEngineTypes';
 
 /**
- * Evaluates Gen 2 Daycare breeding logic.
+ * Evaluates Gen 2 and Gen 3 Daycare breeding logic.
  * Checks if the player can breed a missing base Pokémon from an owned evolution.
  *
  * **Architecture Note: In-Place Mutation**

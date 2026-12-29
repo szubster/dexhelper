@@ -44,12 +44,14 @@ export type {
  * Generation 3 (R/S/E/FR/LG) by verifying checksums, signatures, and internal structures.
  *
  * ## Architecture Overview
- * The parser uses a two-pass heuristic pipeline to detect the game generation:
- * 1. **Checksum Verification**: First, it attempts to validate the file using strict
- *    mathematical checksum algorithms specific to Gen 1 and Gen 2.
- * 2. **Structural Fallback**: If the checksums fail (often due to emulator bugs, GameShark cheats,
- *    or corrupt flash memory), the parser falls back to structural "duck typing". It scans specific
- *    memory offsets for known signatures (e.g., trainer names, money encoding) to make a best-guess.
+ * The parser uses a three-stage pipeline to detect the game generation:
+ * 1. **Gen 3 Flash Signature Scan**: For files `>= 64 KB`, it scans both 56 KB A/B flash banks
+ *    for valid `0x08012025` sector signatures before running Gen 1/2 heuristics so Gen 3 payload
+ *    bytes cannot trigger false Gen 1/2 matches.
+ * 2. **Gen 1 / Gen 2 Checksum Verification**: Validates strict block checksums for Gen 1 and Gen 2.
+ * 3. **Structural Fallback**: If checksums fail (e.g., emulator quirks, cheats, or save editors),
+ *    it falls back to structural heuristics (`isGen1Save`, `isGen2Save`) checking party counts and
+ *    terminators.
  *
  * @param buffer - The raw binary data of the .sav file.
  * @param forcedVersion - An optional version override provided by the user to force specific parsing logic (e.g., forcing Yellow, Crystal, or Emerald).
@@ -128,7 +130,7 @@ export async function parseSaveFile(buffer: ArrayBufferLike, forcedVersion?: Gam
         return parseGen2(view, false);
       }
       throw new Error(
-        'Could not detect a valid Pokémon Red/Blue/Yellow or Gold/Silver/Crystal save file. Please ensure you are uploading a .sav file from a Gen 1 or Gen 2 game.',
+        'Could not detect a valid Pokémon Red/Blue/Yellow, Gold/Silver/Crystal, or Ruby/Sapphire/Emerald/FireRed/LeafGreen save file. Please ensure you are uploading a .sav file from a Gen 1, Gen 2, or Gen 3 game.',
       );
     }
   } catch (error) {

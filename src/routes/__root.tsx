@@ -45,7 +45,7 @@ export const Route = createRootRouteWithContext<RootContext>()({
 function RootComponent() {
   const loadSaveFromStorage = useStore((s) => s.loadSaveFromStorage);
 
-  // Load saved data from localStorage on mount
+  // Load saved data from local IndexedDB / cloud storage on mount
   useEffect(() => {
     void loadSaveFromStorage();
   }, [loadSaveFromStorage]);

@@ -13,9 +13,9 @@
  *    This ensures that the massive suggestion generation loop runs entirely synchronously.
  *
  * 2. **Strategy Pattern (`AssistantStrategy`)**:
- *    Because Generation 1 and Generation 2 games have drastically different mechanics
- *    (e.g., Breeding, Held Items, Time of Day, Roaming Legendaries), the core loop
- *    delegates generation-specific logic to a Strategy object. This prevents the
+ *    Because Generation 1, Generation 2, and Generation 3 games have distinct mechanics
+ *    (e.g., Breeding, Held Items, Time of Day, Roaming Legendaries, Weather Anomalies, Match Call),
+ *    the core loop delegates generation-specific logic to a Strategy object. This prevents the
  *    main engine from being littered with `if (gen === 1)` branches.
  *
  * 3. **Performance & O(1) Lookups**:
@@ -26,11 +26,13 @@
  *    manual `for` loops to prevent intermediate array allocations and reduce garbage collection overhead.
  *
  * 4. **Priority Ranking**:
- *    Suggestions are not just a list; they are ranked by priority.
- *    - `100-90`: Immediate, guaranteed actions (e.g., Ready to evolve with a stone in bag).
- *    - `89-70`: Local map encounters (player is standing right there).
- *    - `69-50`: High-probability encounters or nearby maps.
- *    - `<50`: Long-term goals, breeding, or low-encounter-rate grinds.
+ *    Suggestions are ranked by descending integer `priority`:
+ *    - `1000`: Critical blockers (e.g., Gen 1/2 PC Box Full warnings).
+ *    - `120`: Local map encounters (player is currently on that map).
+ *    - `115`: Active Weather Anomalies and Gen 3 Roamer alerts.
+ *    - `80-110`: Nearby catches (scaled by map distance), breeding, and ready-to-evolve actions (`90-95`).
+ *    - `40-85`: Pending evolutions, NPC trades, static/gift encounters, and era-specific specials (gated items capped at `<= 45`).
+ *    - `10`: Unobtainable / version-exclusive Pokémon requiring external trades.
  */
 import { dexDataLoader } from '../../db/DexDataLoader';
 import { pokeDB } from '../../db/PokeDB';

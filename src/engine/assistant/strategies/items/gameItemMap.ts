@@ -2,8 +2,8 @@ import { pokeDB } from '../../../../db/PokeDB';
 
 /**
  * Maps a modern PokeAPI evolution item ID to its corresponding internal item ID
- * for a specific game generation. This is necessary because Gen 1 and Gen 2 use
- * distinct hex values for items (e.g., Moon Stone is 0x0A in Gen 1, but 0x08 in Gen 2).
+ * for a specific game generation. This is necessary because Gen 1, Gen 2, and Gen 3 use
+ * distinct hex values for items (e.g., Moon Stone is 0x0A in Gen 1, 0x08 in Gen 2, and 0x5E in Gen 3).
  *
  * Rather than checking hardcoded constants, this function queries the items store in PokeDB.
  *

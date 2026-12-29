@@ -2,7 +2,7 @@
   "name": "dexhelper",
   "version": "0.0.0",
   "private": true,
-  "description": "Dexhelper is a React-based web application designed as a Pokédex helper, likely for older generations of Pokémon games (Gen 1 and Gen 2). It includes features for parsing game saves, providing assistance for catching Pokémon, and viewing Pokémon details.",
+  "description": "Pokédex and save-file assistant for Pokémon Gen 1–3 games (R/B/Y, G/S/C, R/S/E, FR/LG).",
   "keywords": [],
   "homepage": "https://github.com/szubster/dexhelper#readme",
   "bugs": {
