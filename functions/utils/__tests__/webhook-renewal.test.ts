@@ -18,7 +18,7 @@ describe('webhook-renewal', () => {
   let mockEnv: Env;
 
   beforeEach(() => {
-    mockEnv = {} as Env;
+    mockEnv = { GOOGLE_DRIVE_WEBHOOK_SECRET: 'test-webhook-secret' } as Env;
     vi.clearAllMocks();
     global.fetch = vi.fn<typeof fetch>() as unknown as typeof fetch;
   });
@@ -71,8 +71,22 @@ describe('webhook-renewal', () => {
     expect(global.fetch).toHaveBeenCalledWith(
         'https://www.googleapis.com/drive/v3/changes/watch?pageToken=valid_token_123',
         expect.objectContaining({
-            body: expect.stringContaining('https://test.com/api/webhooks/drive')
+            body: expect.stringContaining('"token":"test-webhook-secret"')
         })
     );
+  });
+
+  it('fails closed when GOOGLE_DRIVE_WEBHOOK_SECRET is missing', async () => {
+    const pastExpiration = Date.now() - 1000;
+    (getActiveChannels as any).mockResolvedValue([{
+      channelId: 'test-id',
+      resourceId: 'res-id',
+      expiration: pastExpiration
+    }]);
+
+    const result = await renewWebhooks({} as Env, 'https://test.com');
+    expect(result).toEqual({ renewed: 0, failed: 1 });
+    expect(getGoogleDriveAccessToken).not.toHaveBeenCalled();
+    expect(global.fetch).not.toHaveBeenCalled();
   });
 });

@@ -10,7 +10,7 @@ export const r2Client = {
     return res.json();
   },
   async getSave(id: string): Promise<{ data: Uint8Array; lastModified?: number } | undefined> {
-    const res = await fetch(`/api/saves/${id}`);
+    const res = await fetch(`/api/saves/${encodeURIComponent(id)}`);
     if (res.status === 404) return undefined;
     if (!res.ok) throw new Error('Failed to get save');
 
@@ -29,7 +29,7 @@ export const r2Client = {
       headers['client-last-modified'] = lastModified.toString();
     }
 
-    const res = await fetch(`/api/saves/${id}`, {
+    const res = await fetch(`/api/saves/${encodeURIComponent(id)}`, {
       method: 'PUT',
       body: data,
       headers,

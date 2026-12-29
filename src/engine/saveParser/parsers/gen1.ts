@@ -543,7 +543,8 @@ export function* iterateGen1PCBoxes(
 
   try {
     currentBoxNum = view.getUint8(PC_CURRENT_BOX_NUM_OFFSET + offsetShift) & PC_BOX_NUM_MASK;
-    currentBoxCount = view.getUint8(PC_CURRENT_BOX_COUNT_OFFSET + offsetShift);
+    const rawCurrentBoxCount = view.getUint8(PC_CURRENT_BOX_COUNT_OFFSET + offsetShift);
+    currentBoxCount = rawCurrentBoxCount <= PC_MAX_BOX_MONS ? rawCurrentBoxCount : 0;
     const currentBoxDataOffset = PC_CURRENT_BOX_DATA_START_OFFSET + offsetShift + PC_CURRENT_BOX_MONS_HEADER_LENGTH;
     const currentBoxOTOffset = currentBoxDataOffset + PC_MAX_BOX_MONS * PC_CURRENT_BOX_MON_DATA_LENGTH;
     const currentBoxNicknameOffset = currentBoxOTOffset + PC_MAX_BOX_MONS * PC_BOX_OT_NAME_LENGTH;
@@ -670,7 +671,8 @@ export function parseGen1(view: DataView, forcedVersion?: GameVersion): Gen1Save
   // We can read currentBoxCount directly or use the value yielded
   let currentBoxCount = 0;
   try {
-    currentBoxCount = view.getUint8(PC_CURRENT_BOX_COUNT_OFFSET + offsetShift);
+    const rawCurrentBoxCount = view.getUint8(PC_CURRENT_BOX_COUNT_OFFSET + offsetShift);
+    currentBoxCount = rawCurrentBoxCount <= PC_MAX_BOX_MONS ? rawCurrentBoxCount : 0;
   } catch (e) {
     if (e instanceof RangeError) {
       throw new Error('The save file is corrupted or incomplete.');
