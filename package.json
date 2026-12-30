@@ -25,6 +25,7 @@
     "check:fix": "biome check --write --unsafe .",
     "clean": "rm -rf dist",
     "data:gen": "node scripts/generate-pokedata.ts",
+    "data:gen-gen1-maps": "node scripts/gen1-fetch-locations.ts",
     "data:gen-maps": "node scripts/generateMapLocations.ts",
     "dev": "vite --port=3000 --host=0.0.0.0",
     "feature-flag": "node scripts/feature-flags/cli.ts",

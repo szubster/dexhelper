@@ -46,7 +46,7 @@ export const GEN2_MAP_TO_AID: Record<number, Record<number, Gen2MapNode>> = {
     4: { name: 'Route 34', aid: 205, connections: [0x0334, 0x0306] }
   },
   24: { 
-    1: { name: 'Route 26', aid: 287, connections: [0x1802, 0x20] }, // Route 22
+    1: { name: 'Route 26', aid: 287, connections: [0x1802, 0x21] }, // Route 22
     2: { name: 'Route 27', aid: 288, connections: [0x1803, 0x0353, 0x1801] },
     3: { name: 'Route 29', aid: 185, connections: [0x0301, 0x1802, 0x0302] },
     4: { name: 'New Bark Town', aid: 184, connections: [0x1803] } 
