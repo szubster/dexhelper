@@ -6,7 +6,7 @@
   "main": "src/index.ts",
   "dependencies": {
     "msgpackr": "^2.1.4",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   },
   "devDependencies": {
     "@dexhelper/config": "workspace:*",
