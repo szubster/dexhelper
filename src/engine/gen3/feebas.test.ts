@@ -6,6 +6,7 @@ import {
   FEEBAS_SEED_RELATIVE_OFFSET_RS,
   mapSpotIdsToCoordinates,
 } from './feebas';
+import { INACCESSIBLE_SPOTS_COUNT, isFeebasWaterTile, NUM_FISHING_SPOTS } from './mapData/route119';
 
 describe('extractFeebasSeed', () => {
   it('extracts the Feebas seed for Ruby/Sapphire', () => {
@@ -69,10 +70,30 @@ describe('calculateFeebasTiles', () => {
 
 describe('mapSpotIdsToCoordinates', () => {
   it('maps spot IDs to relative (x, y) coordinates correctly', () => {
-    const spots = [4, 447];
+    const spots = [4, NUM_FISHING_SPOTS];
     const coords = mapSpotIdsToCoordinates(spots);
     expect(coords).toHaveLength(2);
     expect(coords[0]).toEqual([18, 18]);
     expect(coords[1]).toEqual([8, 112]);
+  });
+
+  it('maps every calculated Feebas spot to an accessible Route 119 water tile', () => {
+    for (const seed of [0x0000, 0x1234, 0xabcd, 0xffff]) {
+      const coords = mapSpotIdsToCoordinates(calculateFeebasTiles(seed));
+      expect(coords).toHaveLength(6);
+      for (const [x, y] of coords) {
+        expect(isFeebasWaterTile(x, y)).toBe(true);
+      }
+    }
+
+    const inaccessibleCoords = mapSpotIdsToCoordinates([1, 2, INACCESSIBLE_SPOTS_COUNT]);
+    for (const [x, y] of inaccessibleCoords) {
+      expect(isFeebasWaterTile(x, y)).toBe(false);
+    }
+  });
+
+  it('throws on out-of-range spot IDs', () => {
+    expect(() => mapSpotIdsToCoordinates([0])).toThrow('Invalid spot ID: 0');
+    expect(() => mapSpotIdsToCoordinates([NUM_FISHING_SPOTS + 1])).toThrow(`Invalid spot ID: ${NUM_FISHING_SPOTS + 1}`);
   });
 });
