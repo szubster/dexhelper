@@ -1,15 +1,14 @@
 import type { GameVersion } from '../saveParser/parsers/common';
-import {
-  FEEBAS_BOUNDARY,
-  FEEBAS_SEED_RELATIVE_OFFSET_EMERALD,
-  FEEBAS_SEED_RELATIVE_OFFSET_RS,
-  FEEBAS_SPOT_BIT_SHIFT,
-  FEEBAS_TOTAL_SPOTS,
-  FEEBAS_VALID_SPOTS,
-  LCG_ADDEND,
-  LCG_MULTIPLIER,
-  SPOT_COORDINATES,
-} from './feebas/constants';
+import { FEEBAS_SPOT_COORDINATES, INACCESSIBLE_SPOTS_COUNT, NUM_FISHING_SPOTS } from './mapData/route119';
+
+export const FEEBAS_SEED_RELATIVE_OFFSET_RS = 0x0ed6;
+export const FEEBAS_SEED_RELATIVE_OFFSET_EMERALD = 0x0f66;
+
+const LCG_MULTIPLIER = 1103515245;
+const LCG_ADDEND = 12345;
+const FEEBAS_SPOT_BIT_SHIFT = 16;
+const FEEBAS_VALID_SPOTS = 6;
+const FEEBAS_BOUNDARY = INACCESSIBLE_SPOTS_COUNT + 1;
 
 /**
  * Extracts the 16-bit Feebas seed from Gen 3 save files using the native DataView API.
@@ -74,8 +73,8 @@ export function calculateFeebasTiles(seed: number): number[] {
     do {
       rng = Math.imul(rng, LCG_MULTIPLIER) + LCG_ADDEND;
       rng = rng >>> 0;
-      spot = (rng >>> FEEBAS_SPOT_BIT_SHIFT) % FEEBAS_TOTAL_SPOTS;
-      if (spot === 0) spot = FEEBAS_TOTAL_SPOTS;
+      spot = (rng >>> FEEBAS_SPOT_BIT_SHIFT) % NUM_FISHING_SPOTS;
+      if (spot === 0) spot = NUM_FISHING_SPOTS;
     } while (spot < FEEBAS_BOUNDARY);
     spots.push(spot);
   }
@@ -98,22 +97,10 @@ export function calculateFeebasTiles(seed: number): number[] {
  */
 export function mapSpotIdsToCoordinates(spotIds: number[]): [number, number][] {
   return spotIds.map((spotId) => {
-    const coords = SPOT_COORDINATES[spotId - 1];
+    const coords = FEEBAS_SPOT_COORDINATES[spotId - 1];
     if (!coords) {
       throw new Error(`Invalid spot ID: ${spotId}`);
     }
     return coords;
   });
 }
-
-export {
-  FEEBAS_BOUNDARY,
-  FEEBAS_SEED_RELATIVE_OFFSET_EMERALD,
-  FEEBAS_SEED_RELATIVE_OFFSET_RS,
-  FEEBAS_SPOT_BIT_SHIFT,
-  FEEBAS_TOTAL_SPOTS,
-  FEEBAS_VALID_SPOTS,
-  LCG_ADDEND,
-  LCG_MULTIPLIER,
-  SPOT_COORDINATES,
-} from './feebas/constants';
