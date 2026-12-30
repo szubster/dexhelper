@@ -19,4 +19,4 @@ pre-commit:
       glob: "package.json"
       stage_fixed: true
     adr-compliance:
-      run: node --experimental-strip-types scripts/verify-adr-compliance.ts
+      run: node scripts/verify-adr-compliance.ts

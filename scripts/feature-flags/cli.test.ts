@@ -16,7 +16,7 @@ describe('Feature Flag CLI Tool', () => {
     });
 
     const runCli = (args: string[]) => {
-        return execSync(`node --experimental-strip-types scripts/feature-flags/cli.ts ${args.join(' ')}`, {
+        return execSync(`node scripts/feature-flags/cli.ts ${args.join(' ')}`, {
             encoding: 'utf-8',
             cwd: process.cwd()
         });

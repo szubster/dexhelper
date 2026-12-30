@@ -526,7 +526,7 @@ for (const loc of locationMap.values()) {
 }
 
 console.log('Computing All-Pairs Shortest Paths...');
-const locations = Array.from(locationMap.values());
+const locations = locationMap.values().toArray();
 const ids = locations.map(l => l.id);
 const dist: Record<number, Record<number, number>> = {};
 
@@ -615,7 +615,7 @@ for (let i = 1; i <= POKEMON_COUNT; i++) {
   }
 }
 
-const uniqueChainIds = Array.from(new Set(pokemonSpeciesToChain.values()));
+const uniqueChainIds = new Set(pokemonSpeciesToChain.values());
 for (const cid of uniqueChainIds) {
   const chainFilePath = path.join(dataPath, `evolution-chain/${cid}/index.json`);
   const cData = readJson(chainFilePath);
@@ -1060,11 +1060,21 @@ console.log('\nWriting split JSONL files...');
 fs.mkdirSync(OUTPUT_DIR, { recursive: true });
 
 writeJsonl(path.join(OUTPUT_DIR, 'pokemon.jsonl'), pokemon.map(compact));
-writeJsonl(path.join(OUTPUT_DIR, 'encounters.jsonl'), Array.from(pokemonEncounterMap.entries()).map(([pid, encs]) => ({
-  pid,
-  enc: encs.map(compact)
-})));
-writeJsonl(path.join(OUTPUT_DIR, 'locations.jsonl'), Array.from(locationMap.values()).map(compact).sort((a, b) => a.id - b.id));
+writeJsonl(
+  path.join(OUTPUT_DIR, 'encounters.jsonl'),
+  pokemonEncounterMap
+    .entries()
+    .map(([pid, encs]) => ({ pid, enc: encs.map(compact) }))
+    .toArray(),
+);
+writeJsonl(
+  path.join(OUTPUT_DIR, 'locations.jsonl'),
+  locationMap
+    .values()
+    .map(compact)
+    .toArray()
+    .sort((a, b) => a.id - b.id),
+);
 writeJsonl(path.join(OUTPUT_DIR, 'moves.jsonl'), moves.map(compact));
 writeJsonl(path.join(OUTPUT_DIR, 'items.jsonl'), items.map(compact));
 writeJsonl(path.join(OUTPUT_DIR, 'berries.jsonl'), berries.map(compact));

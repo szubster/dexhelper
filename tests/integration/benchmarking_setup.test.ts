@@ -24,12 +24,12 @@ describe('Benchmarking Setup Integration', () => {
 
   it.concurrent('should execute run-benchmarks.ts without errors', () => {
     expect(() => {
-      execSync(`node --experimental-strip-types ${runnerPath}`, { stdio: 'pipe' });
+      execSync(`node ${runnerPath}`, { stdio: 'pipe' });
     }).not.toThrow();
   });
 
   it.concurrent('should generate valid benchmarks.json when using --reporter=json', () => {
-    execSync(`node --experimental-strip-types ${runnerPath} --reporter=json`, { stdio: 'pipe' });
+    execSync(`node ${runnerPath} --reporter=json`, { stdio: 'pipe' });
 
     expect(existsSync(jsonPath)).toBe(true);
     const content = JSON.parse(readFileSync(jsonPath, 'utf-8'));
@@ -40,7 +40,7 @@ describe('Benchmarking Setup Integration', () => {
   });
 
   it.concurrent('should generate valid benchmarks.csv when using --reporter=csv', () => {
-    execSync(`node --experimental-strip-types ${runnerPath} --reporter=csv`, { stdio: 'pipe' });
+    execSync(`node ${runnerPath} --reporter=csv`, { stdio: 'pipe' });
 
     expect(existsSync(csvPath)).toBe(true);
     const content = readFileSync(csvPath, 'utf-8');

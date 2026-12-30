@@ -648,18 +648,12 @@ describe('PokeDB', () => {
     });
 
     it('awaits an in-flight sync() instead of opening a redundant metadata read', async () => {
-      let markFetchCalled!: () => void;
-      const fetchCalled = new Promise<void>((resolve) => {
-        markFetchCalled = resolve;
+      const { promise: fetchCalled, resolve: markFetchCalled } = Promise.withResolvers<void>();
+      const { promise: fetchResponse, resolve: resolveFetch } = Promise.withResolvers<Response>();
+      vi.mocked(fetch).mockImplementationOnce(() => {
+        markFetchCalled();
+        return fetchResponse;
       });
-      let resolveFetch!: (res: Response) => void;
-      vi.mocked(fetch).mockImplementationOnce(
-        () =>
-          new Promise<Response>((resolve) => {
-            resolveFetch = resolve;
-            markFetchCalled();
-          }),
-      );
 
       const db = await getDB();
       const transactionSpy = vi.spyOn(db, 'transaction');

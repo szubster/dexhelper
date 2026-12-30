@@ -14,12 +14,12 @@ export function calculateSynchronizedState(saves: Record<string, SaveData>): Syn
   };
 
   for (const save of Object.values(saves)) {
-    save.owned?.forEach((id) => {
-      result.owned.add(id);
-    });
-    save.seen?.forEach((id) => {
-      result.seen.add(id);
-    });
+    if (save.owned) {
+      result.owned = result.owned.union(save.owned);
+    }
+    if (save.seen) {
+      result.seen = result.seen.union(save.seen);
+    }
 
     save.inventory?.forEach((item) => {
       if (item.quantity > 0) {

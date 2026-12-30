@@ -12,24 +12,9 @@ export interface TradePossibility {
 }
 
 export function compareSaves(save1: SaveData, save2: SaveData): SaveComparisonResult {
-  const save1Missing: number[] = [];
-  const save2Missing: number[] = [];
-
-  for (const speciesId of save2.owned) {
-    if (!save1.owned.has(speciesId)) {
-      save1Missing.push(speciesId);
-    }
-  }
-
-  for (const speciesId of save1.owned) {
-    if (!save2.owned.has(speciesId)) {
-      save2Missing.push(speciesId);
-    }
-  }
-
   return {
-    save1Missing,
-    save2Missing,
+    save1Missing: [...save2.owned.difference(save1.owned)],
+    save2Missing: [...save1.owned.difference(save2.owned)],
   };
 }
 
@@ -50,13 +35,7 @@ export function findTradePossibilities(saves: Record<string, SaveData>): TradePo
       const targetSave = saves[targetId];
 
       if (sourceSave && targetSave) {
-        const targetNeeds: number[] = [];
-
-        for (const speciesId of sourceSave.owned) {
-          if (!targetSave.owned.has(speciesId)) {
-            targetNeeds.push(speciesId);
-          }
-        }
+        const targetNeeds = [...sourceSave.owned.difference(targetSave.owned)];
 
         if (targetNeeds.length > 0) {
           possibilities.push({

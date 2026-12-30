@@ -22,7 +22,7 @@ for (const file of files) {
     console.log(`\n--- Running ${file} ---`);
   }
   try {
-    const out = execSync(`node --experimental-strip-types ${join(benchmarkDir, file)}`, {
+    const out = execSync(`node ${join(benchmarkDir, file)}`, {
       stdio: isReporterActive ? 'pipe' : 'inherit',
       env: { ...process.env, BENCHMARK_JSON_STDOUT: isReporterActive ? 'true' : undefined },
     });

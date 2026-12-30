@@ -4,7 +4,7 @@ Dexhelper is a React-based Pokédex and save-file assistant for Pokémon Gen 1�
 
 ## Prerequisites
 
-- Node.js >=22.0.0 (Node 24 in `.nvmrc`)
+- Node.js >=22.18.0 (Node 24 in `.nvmrc`)
 - pnpm >=12.29.0
 
 ## Code Quality
