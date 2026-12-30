@@ -24,15 +24,15 @@
     "check:biome": "biome check --error-on-warnings .",
     "check:fix": "biome check --write --unsafe .",
     "clean": "rm -rf dist",
-    "data:gen": "node --experimental-strip-types scripts/generate-pokedata.ts",
-    "data:gen-maps": "node --experimental-strip-types scripts/generateMapLocations.ts",
+    "data:gen": "node scripts/generate-pokedata.ts",
+    "data:gen-maps": "node scripts/generateMapLocations.ts",
     "dev": "vite --port=3000 --host=0.0.0.0",
-    "feature-flag": "node --experimental-strip-types scripts/feature-flags/cli.ts",
+    "feature-flag": "node scripts/feature-flags/cli.ts",
     "format": "biome format .",
     "postinstall": "lefthook install || true",
     "knip": "knip",
     "lint": "pnpm type-check && pnpm check:biome && pnpm exec oxlint -c .oxlintrc.json --type-aware --type-check . && pnpm knip && pnpm lint:circular && pnpm lint:deps && pnpm lint:package-json && pnpm lint:adr",
-    "lint:adr": "node --experimental-strip-types scripts/verify-adr-compliance.ts",
+    "lint:adr": "node scripts/verify-adr-compliance.ts",
     "lint:biome": "biome lint --error-on-warnings .",
     "lint:ci": "pnpm lint",
     "lint:circular": "dpdm --circular --no-warning --no-tree src/main.tsx",
@@ -41,7 +41,7 @@
     "lint:package-json": "sort-package-json --check",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:bench": "node --experimental-strip-types tests/benchmarks/run-benchmarks.ts",
+    "test:bench": "node tests/benchmarks/run-benchmarks.ts",
     "test:bundle": "bundlemon && bundlemon --config packages/ui/.bundlemonrc.json",
     "test:coverage": "vitest run --coverage",
     "test:ct": "vitest --project browser",
@@ -115,7 +115,7 @@
   },
   "packageManager": "pnpm@12.29.0",
   "engines": {
-    "node": ">=22.0.0",
+    "node": ">=22.18.0",
     "pnpm": ">=12.29.0"
   }
 }
