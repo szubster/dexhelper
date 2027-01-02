@@ -300,3 +300,85 @@ describe('saveParser - Error Handling and Fallbacks', () => {
     await expect(() => parseSaveFile(gen3Buffer.buffer)).rejects.toThrow('The save file is corrupted or incomplete.');
   });
 });
+
+describe('saveParser - Gen 2 forcedVersion propagation', () => {
+  const HEADER_SIZE = 32768;
+
+  function writeGen2Checksum(buffer: Uint8Array) {
+    let gen2Sum = 0;
+    for (let i = GEN2_CHECKSUM_DATA_START; i <= GEN2_CHECKSUM_DATA_END; i++) {
+      gen2Sum += buffer[i] as number;
+    }
+    const view = new DataView(buffer.buffer);
+    view.setUint16(GEN2_CHECKSUM_OFFSET, gen2Sum & 0xffff, true);
+  }
+
+  it('honors forcedVersion="silver" when Gen 2 checksum is valid and Crystal offset also looks valid', async () => {
+    const buffer = new Uint8Array(HEADER_SIZE);
+    // Crystal party offset looks like an empty valid party
+    buffer[0x2865] = 0;
+    buffer[0x2866] = 0xff;
+    // Actual Gold/Silver party contains Chikorita (#152)
+    buffer[0x288a] = 1;
+    buffer[0x288b] = 152;
+    buffer[0x288c] = 0xff;
+    buffer[0x288b + 7] = 152;
+    writeGen2Checksum(buffer);
+
+    const data = await parseSaveFile(buffer.buffer, 'silver');
+    expect(data.generation).toBe(2);
+    expect(data.gameVersion).toBe('silver');
+    expect(data.party).toEqual([152]);
+  });
+
+  it('honors forcedVersion="gold" over Silver-exclusive Pokedex entries', async () => {
+    const buffer = new Uint8Array(HEADER_SIZE);
+    buffer[0x288a] = 0;
+    buffer[0x288b] = 0xff;
+    // Set Vulpix (#37, Silver exclusive) bit in GS owned Pokedex (0x2A4C + floor((37-1)/8))
+    buffer[0x2a4c + Math.floor(36 / 8)] = 1 << (36 % 8);
+    writeGen2Checksum(buffer);
+
+    const autoDetected = await parseSaveFile(buffer.buffer);
+    expect(autoDetected.gameVersion).toBe('silver');
+
+    const forced = await parseSaveFile(buffer.buffer, 'gold');
+    expect(forced.generation).toBe(2);
+    expect(forced.gameVersion).toBe('gold');
+  });
+
+  it('honors forcedVersion="silver" in structural fallback when checksum is invalid', async () => {
+    const buffer = new Uint8Array(HEADER_SIZE);
+    buffer[0x288a] = 1;
+    buffer[0x288b] = 158; // Totodile
+    buffer[0x288c] = 0xff;
+    buffer[0x288b + 7] = 158;
+    // Deliberately invalidate checksum
+    new DataView(buffer.buffer).setUint16(GEN2_CHECKSUM_OFFSET, 0xffff, true);
+
+    const data = await parseSaveFile(buffer.buffer, 'silver');
+    expect(data.generation).toBe(2);
+    expect(data.gameVersion).toBe('silver');
+    expect(data.party).toEqual([158]);
+  });
+
+  it('honors forcedVersion="crystal" in structural fallback even if Gen 1 and GS offsets look valid', async () => {
+    const buffer = new Uint8Array(HEADER_SIZE);
+    // Coincidental Gen 1 empty party
+    buffer[0x2f2c] = 0;
+    buffer[0x2f2d] = 0xff;
+    // Coincidental GS empty party
+    buffer[0x288a] = 0;
+    buffer[0x288b] = 0xff;
+    // Actual Crystal party contains Cyndaquil (#155)
+    buffer[0x2865] = 1;
+    buffer[0x2866] = 155;
+    buffer[0x2867] = 0xff;
+    buffer[0x2866 + 7] = 155;
+
+    const data = await parseSaveFile(buffer.buffer, 'crystal');
+    expect(data.generation).toBe(2);
+    expect(data.gameVersion).toBe('crystal');
+    expect(data.party).toEqual([155]);
+  });
+});

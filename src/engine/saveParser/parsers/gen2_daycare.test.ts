@@ -21,7 +21,7 @@ describe('gen2 daycare parsing', () => {
     // Egg flag
     view.setUint8(eggFlagOffset, 0);
 
-    const data = parseGen2(view, false);
+    const data = parseGen2(view);
     expect(data.daycare ?? []).toHaveLength(1);
     expect(data.daycare?.[0]).toMatchObject({
       speciesId: 1,
@@ -52,7 +52,7 @@ describe('gen2 daycare parsing', () => {
     // Egg flag set
     view.setUint8(eggFlagOffset, 1);
 
-    const data = parseGen2(view, false);
+    const data = parseGen2(view);
     expect(data.daycare ?? []).toHaveLength(2);
     expect(data.daycare).toContainEqual(expect.objectContaining({ speciesId: 132, level: 10 }));
     expect(data.daycare).toContainEqual(expect.objectContaining({ speciesId: 25, level: 20 }));
@@ -75,7 +75,7 @@ describe('gen2 daycare parsing', () => {
     view.setUint8(0x2865, 1);
     view.setUint8(0x2866, 152); // Valid species in species list
 
-    const data = parseGen2(view, true); // explicitly force crystal
+    const data = parseGen2(view, 'crystal'); // explicitly force crystal
     expect(data.gameVersion).toBe('crystal');
     expect(data.daycare ?? []).toHaveLength(1);
     expect(data.daycare?.[0]).toMatchObject({
@@ -107,7 +107,7 @@ describe('gen2 daycare parsing', () => {
     view.setUint8(0x2865, 1);
     view.setUint8(0x2866, 183);
 
-    const data = parseGen2(view, true); // explicitly force crystal
+    const data = parseGen2(view, 'crystal'); // explicitly force crystal
     expect(data.gameVersion).toBe('crystal');
     expect(data.daycare ?? []).toHaveLength(2);
     expect(data.daycareHasEgg).toBe(true);

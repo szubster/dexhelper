@@ -59,7 +59,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x288b + 7, 1); // speciesId inside struct
       view.setUint8(0x288b + 7 + 31, 5); // Level
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.party).toContain(1);
       expect(data.partyDetails[0]?.speciesId).toBe(1);
       expect(data.generation).toBe(2);
@@ -74,7 +74,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x2866, 2); // Ivysaur
       view.setUint8(0x2866 + 7, 2); // speciesId inside struct
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.gameVersion).toBe('crystal');
       expect(data.party).toContain(2);
     });
@@ -86,7 +86,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x288b, 1);
       view.setUint8(0x288b + 7, 1);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.gameVersion).toBe('gold');
     });
 
@@ -117,7 +117,7 @@ describe('gen2 parsers', () => {
       view.setUint8(pOff + 29, 0xc0); // caughtByte1: 0xc0 = Night
       view.setUint8(pOff + 30, 1); // map location
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
       expect(data.partyDetails[0]?.speciesId).toBe(1);
       expect(data.partyDetails[0]?.caughtData?.time).toBe('Morning');
       expect(data.partyDetails[0]?.caughtData?.locationName).toBe('Event/Gift');
@@ -138,7 +138,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x288b + 7, 1); // p1
       view.setUint8(0x288b + 7 + 27, 210); // friendship value
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.friendship).toBe(210);
     });
 
@@ -163,7 +163,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x288b + 7 + 144, 4); // p4
       view.setUint8(0x288b + 7 + 144 + 28, 0xff); // pokerus: strain 15, days 15 (max boundary)
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.pokerus).toBeUndefined();
       expect(data.partyDetails[1]?.pokerus).toEqual({ strain: 1, daysRemaining: 10 });
       expect(data.partyDetails[2]?.pokerus).toEqual({ strain: 5, daysRemaining: 0 }); // cured state
@@ -183,7 +183,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x2a50, 0x10); // Owned Vulpix
       view.setUint8(0x2a2b, 0x10); // Seen Vulpix
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.gameVersion).toBe('silver');
 
       // Now reset and add Gold exclusives
@@ -194,7 +194,7 @@ describe('gen2 parsers', () => {
       // Owned offset: 0x2A4C + 7 = 0x2A53
       view.setUint8(0x2a53, 0x80); // Owned Mankey
       view.setUint8(0x2a2e, 0x80); // Seen Mankey
-      const data2 = parseGen2(view, false);
+      const data2 = parseGen2(view);
       expect(data2.gameVersion).toBe('gold');
     });
 
@@ -217,7 +217,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x444f, 2); // ID
       view.setUint8(0x4464, 2); // start of box 1 data (0x444E + 22)
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.pc).toContain(1);
       expect(data.pc).toContain(2);
       expect(data.pcDetails.length).toBe(2);
@@ -238,7 +238,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x25b3, 1); // mapGroup = 1 (Olivine City)
       view.setUint8(0x25b4, 1); // mapId = 1 (Olivine City)
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.badges).toBe(2);
       expect(data.currentMapName).not.toBe('Unknown Map');
       // If the map is in gen2MapLocations, it will have a name. Otherwise it should fall back safely without crashing.
@@ -261,7 +261,7 @@ describe('gen2 parsers', () => {
       view.setUint8(roamingOffset + 3, 2); // Map ID
       view.setUint8(roamingOffset + 4, 100); // HP
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.hallOfFameCount).toBe(12);
       expect(data.roamingLegendaries).toHaveLength(1);
       expect(data.roamingLegendaries?.[0]).toEqual({
@@ -292,7 +292,7 @@ describe('gen2 parsers', () => {
       view.setUint8(roamingOffset + 3, 3); // Map ID
       view.setUint8(roamingOffset + 4, 120); // HP
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
       expect(data.hallOfFameCount).toBe(5);
       expect(data.roamingLegendaries).toHaveLength(1);
       expect(data.roamingLegendaries?.[0]).toEqual({
@@ -317,7 +317,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x2624, 0x11);
       view.setUint8(0x2624 + 255, 0x99);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.eventFlags).toBeDefined();
       expect(data.eventFlags?.[0]).toBe(0x11);
       expect(data.eventFlags?.[255]).toBe(0x99);
@@ -345,7 +345,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x2866 + 7, 1);
 
       // Absolute zero state
-      let data = parseGen2(view, true);
+      let data = parseGen2(view, 'crystal');
       expect(data.trainerFlags).toBeDefined();
       expect(data.trainerFlags?.length).toBe(2048);
       expect(data.trainerFlags?.every((flag) => flag === false)).toBe(true);
@@ -354,7 +354,7 @@ describe('gen2 parsers', () => {
       for (let i = 0; i < 256; i++) {
         view.setUint8(0x2600 + i, 0xff);
       }
-      data = parseGen2(view, true);
+      data = parseGen2(view, 'crystal');
       expect(data.trainerFlags?.every((flag) => flag === true)).toBe(true);
     });
 
@@ -369,7 +369,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x2600, 0x22);
       view.setUint8(0x2600 + 255, 0xaa);
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
       expect(data.eventFlags).toBeDefined();
       expect(data.eventFlags?.[0]).toBe(0x22);
       expect(data.eventFlags?.[255]).toBe(0xaa);
@@ -390,7 +390,7 @@ describe('gen2 parsers', () => {
         return originalGetUint8(offset);
       };
 
-      expect(() => parseGen2(view, true)).toThrow('The save file is corrupted or incomplete.');
+      expect(() => parseGen2(view, 'crystal')).toThrow('The save file is corrupted or incomplete.');
     });
 
     it('should throw "The save file is corrupted or incomplete." if reading npcTradeFlags out of bounds', () => {
@@ -408,7 +408,7 @@ describe('gen2 parsers', () => {
         return DataView.prototype.getUint8.call(view, offset);
       };
 
-      expect(() => parseGen2(view, true)).toThrow('The save file is corrupted or incomplete.');
+      expect(() => parseGen2(view, 'crystal')).toThrow('The save file is corrupted or incomplete.');
     });
 
     it('should throw "The save file is corrupted or incomplete." if TM Pocket is out of bounds', () => {
@@ -427,7 +427,7 @@ describe('gen2 parsers', () => {
         return originalGetUint8(offset);
       };
 
-      expect(() => parseGen2(view, false)).toThrow('The save file is corrupted or incomplete.');
+      expect(() => parseGen2(view)).toThrow('The save file is corrupted or incomplete.');
     });
 
     it('should mark a roamer as inactive if hp is 0, even with valid mapGroup', () => {
@@ -447,7 +447,7 @@ describe('gen2 parsers', () => {
       view.setUint8(roamingOffset + 3, 2); // Map ID
       view.setUint8(roamingOffset + 4, 0); // HP is 0 (defeated or caught)
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.roamingLegendaries).toHaveLength(1);
       expect(data.roamingLegendaries?.[0]).toEqual({
         speciesId: 244,
@@ -476,7 +476,7 @@ describe('gen2 parsers', () => {
         return originalGetUint8(offset);
       };
 
-      expect(() => parseGen2(view, false)).toThrow('The save file is corrupted or incomplete.');
+      expect(() => parseGen2(view)).toThrow('The save file is corrupted or incomplete.');
     });
   });
 
@@ -491,7 +491,7 @@ describe('gen2 parsers', () => {
       // Set trainer ID to 12345 (0x3039)
       view.setUint16(0x2009, 12345, false);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.trainerId).toBe(12345);
     });
 
@@ -506,7 +506,7 @@ describe('gen2 parsers', () => {
       // Set trainer ID to 54321 (0xD431)
       view.setUint16(0x2009, 54321, false);
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
       expect(data.trainerId).toBe(54321);
     });
   });
@@ -524,7 +524,7 @@ describe('gen2 parsers', () => {
       view.setUint8(dataOffset, 253); // speciesId
       view.setUint8(dataOffset + 27, 10); // friendship byte (cycle count)
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.speciesId).toBe(253);
       expect(data.partyDetails[0]?.eggSteps).toBe(10 * 256);
       expect(data.partyDetails[0]?.friendship).toBe(10);
@@ -542,7 +542,7 @@ describe('gen2 parsers', () => {
       view.setUint8(dataOffset, 1); // speciesId
       view.setUint8(dataOffset + 27, 70); // friendship byte
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.speciesId).toBe(1);
       expect(data.partyDetails[0]?.eggSteps).toBeUndefined();
     });
@@ -559,7 +559,7 @@ describe('gen2 parsers', () => {
       // Set Pokerus to 0
       view.setUint8(0x288b + 7 + 28, 0);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.pokerus).toBeUndefined();
     });
 
@@ -573,7 +573,7 @@ describe('gen2 parsers', () => {
       // Set Pokerus: strain 5, days 10 (0x5A)
       view.setUint8(0x288b + 7 + 28, 0x5a);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.pokerus).toBeDefined();
       expect(data.partyDetails[0]?.pokerus).toEqual({ strain: 5, daysRemaining: 10 });
     });
@@ -588,7 +588,7 @@ describe('gen2 parsers', () => {
       // Set Pokerus: strain 1, days 0 (0x10) - cured
       view.setUint8(0x288b + 7 + 28, 0x10);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.pokerus).toBeDefined();
       expect(data.partyDetails[0]?.pokerus).toEqual({ strain: 1, daysRemaining: 0 });
     });
@@ -605,7 +605,7 @@ describe('gen2 parsers', () => {
       // Form A (value 0): DVs = 0
       view.setUint16(0x288b + 7 + 21, 0, false);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.unownForm).toBe('A');
     });
 
@@ -619,7 +619,7 @@ describe('gen2 parsers', () => {
       // Form Z (value 25): DVs = 578
       view.setUint16(0x288b + 7 + 21, 578, false);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.unownForm).toBe('Z');
     });
 
@@ -633,7 +633,7 @@ describe('gen2 parsers', () => {
       // DVs = 578 (which would be Form Z for Unown)
       view.setUint16(0x288b + 7 + 21, 578, false);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.partyDetails[0]?.speciesId).toBe(1);
       expect(data.partyDetails[0]?.unownForm).toBeUndefined();
     });
@@ -655,7 +655,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x244a, 0); // 0 key items
       view.setUint8(0x2465, 0); // 0 balls
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.inventory).toEqual([]);
     });
 
@@ -674,7 +674,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x244a, 255);
       view.setUint8(0x2465, 255);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.inventory).toEqual([]);
     });
 
@@ -696,7 +696,7 @@ describe('gen2 parsers', () => {
         return originalGetUint8(offset);
       };
 
-      expect(() => parseGen2(view, false)).toThrow('The save file is corrupted or incomplete.');
+      expect(() => parseGen2(view)).toThrow('The save file is corrupted or incomplete.');
     });
 
     it('should parse Bag Inventory correctly for Gold/Silver', () => {
@@ -728,7 +728,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x288b + 7, 1);
       view.setUint8(0x288b + 7 + 20, 1);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.inventory).toEqual(
         expect.arrayContaining([
           { id: 191, quantity: 1 },
@@ -769,7 +769,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x288b + 7, 1);
       view.setUint8(0x288b + 7 + 20, 1);
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
       expect(data.inventory).toEqual(
         expect.arrayContaining([
           { id: 191, quantity: 1 },
@@ -815,7 +815,7 @@ describe('gen2 parsers', () => {
       view.setUint8(0x2460 + 3, 17); // Item ID 17 (Potion)
       view.setUint8(0x2460 + 4, 5); // Quantity 5
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
 
       expect(data.pcItems).toEqual(
         expect.arrayContaining([
@@ -838,7 +838,7 @@ describe('gen2 parsers', () => {
       // Set to 85 (0b01010101). Flags are extracted from bit 0 to 6.
       view.setUint8(0x250f, 85);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.npcTradeFlags).toBeDefined();
       expect(data.npcTradeFlags).toHaveLength(7);
       expect(data.npcTradeFlags).toEqual([true, false, true, false, true, false, true]);
@@ -855,7 +855,7 @@ describe('gen2 parsers', () => {
       // Set to 42 (0b00101010). Flags are extracted from bit 0 to 6.
       view.setUint8(0x24eb, 42);
 
-      const data = parseGen2(view, true);
+      const data = parseGen2(view, 'crystal');
       expect(data.npcTradeFlags).toBeDefined();
       expect(data.npcTradeFlags).toHaveLength(7);
       expect(data.npcTradeFlags).toEqual([false, true, false, true, false, true, false]);
@@ -883,7 +883,7 @@ describe('gen2 parsers', () => {
       // 0x2624 + 11 = 0x262f. Set bit 4.
       view.setUint8(0x262f, 1 << 4);
 
-      const data = parseGen2(view, false);
+      const data = parseGen2(view);
       expect(data.tms).toBeDefined();
 
       const tm01 = data.tms?.find((t) => t.id === 191);
@@ -919,7 +919,7 @@ describe('gen2 parsers', () => {
         return originalGetUint8(offset);
       };
 
-      expect(() => parseGen2(view, false)).toThrow('The save file is corrupted or incomplete.');
+      expect(() => parseGen2(view)).toThrow('The save file is corrupted or incomplete.');
     });
 
     it('should extract Moms savings correctly for GS', () => {
@@ -974,7 +974,7 @@ describe('gen2 parsers', () => {
       view.setUint8(eventFlagsOffset + 0x54, 0b00110000);
       view.setUint8(eventFlagsOffset + 0x55, 0b00000010);
 
-      const result = parseGen2(view, true);
+      const result = parseGen2(view, 'crystal');
       expect(result.gen2RoomDecorations?.active[0]).toBe(2);
       expect(result.gen2RoomDecorations?.active[1]).toBe(3);
       expect(result.gen2RoomDecorations?.active.length).toBe(8);
@@ -999,7 +999,7 @@ describe('Unown Dex parsing', () => {
     view.setUint8(UNOWN_DEX_OFFSET_GS, 1);
     view.setUint8(UNOWN_DEX_OFFSET_GS + 1, 2);
 
-    const data = parseGen2(view, false);
+    const data = parseGen2(view);
     expect(data.unownDex).toBeDefined();
     expect(data.unownDex?.[0]).toBe(1);
     expect(data.unownDex?.[1]).toBe(2);
@@ -1013,7 +1013,7 @@ describe('Unown Dex parsing', () => {
 
     view.setUint8(UNOWN_DEX_OFFSET_CRYSTAL, 3);
 
-    const data = parseGen2(view, true);
+    const data = parseGen2(view, 'crystal');
     expect(data.unownDex).toBeDefined();
     expect(data.unownDex?.[0]).toBe(3);
   });
@@ -1066,7 +1066,7 @@ describe('Gen 2 Party Nicknames & Uninitialized Current Box Guard', () => {
     view.setUint8(nickStart + 4, 0x80);
     view.setUint8(nickStart + 5, 0x50);
 
-    const data = parseGen2(view, false);
+    const data = parseGen2(view);
     expect(data.partyDetails[0]?.otName).toBe('ASH');
     expect(data.partyDetails[0]?.nickname).toBe('BULBA');
   });
@@ -1091,9 +1091,23 @@ describe('Gen 2 Party Nicknames & Uninitialized Current Box Guard', () => {
     view.setUint8(0x4000 + 22, 25);
     view.setUint8(0x4000 + 22 + 31, 10);
 
-    const data = parseGen2(view, false);
+    const data = parseGen2(view);
     expect(data.pcDetails).toHaveLength(1);
     expect(data.pcDetails[0]?.speciesId).toBe(25);
     expect(data.pcDetails[0]?.storageLocation).toBe('Box 1');
+  });
+
+  it('respects forcedVersion for gold/silver even when Crystal party-count heuristic would otherwise trigger', () => {
+    const buffer = new ArrayBuffer(32768);
+    const view = new DataView(buffer);
+    // Normally gsPartyCount > 6 && cPartyCount in 1..6 flips auto-detection to Crystal
+    view.setUint8(0x288a, 7);
+    view.setUint8(0x2865, 1);
+    view.setUint8(0x2866, 2);
+
+    expect(parseGen2(view).gameVersion).toBe('crystal');
+    expect(parseGen2(view, 'silver').gameVersion).toBe('silver');
+    expect(parseGen2(view, 'gold').gameVersion).toBe('gold');
+    expect(parseGen2(view, 'crystal').gameVersion).toBe('crystal');
   });
 });

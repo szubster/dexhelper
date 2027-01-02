@@ -1,15 +1,15 @@
 import * as fs from 'node:fs';
 import { test as baseTest, describe, expect } from 'vitest';
-import type { SaveData } from './common';
+import type { GameVersion, SaveData } from './common';
 import { parseGen2 } from './gen2';
 
-const customTest = baseTest.extend<{ loadSaveData: (fileName: string, isCrystal: boolean) => SaveData }>({
+const customTest = baseTest.extend<{ loadSaveData: (fileName: string, forcedVersion?: GameVersion) => SaveData }>({
   loadSaveData: async ({ task: _task }, use) => {
-    const loader = (fileName: string, isCrystal: boolean) => {
+    const loader = (fileName: string, forcedVersion?: GameVersion) => {
       const buffer = fs.readFileSync(`tests/fixtures/${fileName}`);
       const arrayBuffer = buffer.buffer.slice(buffer.byteOffset, buffer.byteOffset + buffer.byteLength);
       const view = new DataView(arrayBuffer);
-      return parseGen2(view, isCrystal);
+      return parseGen2(view, forcedVersion);
     };
     await use(loader);
   },
@@ -17,7 +17,7 @@ const customTest = baseTest.extend<{ loadSaveData: (fileName: string, isCrystal:
 
 describe('Gen 2 DV Extraction Integration', () => {
   customTest('should correctly extract and parse DVs from gold save', ({ loadSaveData }) => {
-    const data = loadSaveData('gold.sav', false);
+    const data = loadSaveData('gold.sav');
 
     expect(data.partyDetails.length).toBeGreaterThan(0);
     const firstPokemon = data.partyDetails[0];
@@ -38,7 +38,7 @@ describe('Gen 2 DV Extraction Integration', () => {
   });
 
   customTest('should correctly extract and parse DVs from crystal save', ({ loadSaveData }) => {
-    const data = loadSaveData('crystal.sav', true);
+    const data = loadSaveData('crystal.sav', 'crystal');
 
     expect(data.partyDetails.length).toBeGreaterThan(0);
     const firstPokemon = data.partyDetails[0];
@@ -52,7 +52,7 @@ describe('Gen 2 DV Extraction Integration', () => {
   });
 
   customTest('should correctly extract and parse DVs from pc details', ({ loadSaveData }) => {
-    const data = loadSaveData('crystal-evolve.sav', true);
+    const data = loadSaveData('crystal-evolve.sav', 'crystal');
 
     expect(data.pcDetails.length).toBeGreaterThan(0);
     const firstPcPoke = data.pcDetails[0];

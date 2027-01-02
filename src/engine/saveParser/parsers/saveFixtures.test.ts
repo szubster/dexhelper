@@ -23,8 +23,7 @@ const customTest = baseTest.extend<ParserFixtures>({
         return parseGen1(view, forcedVersion);
       }
       if (gen === 2) {
-        const isCrystal = forcedVersion === 'crystal';
-        return parseGen2(view, isCrystal);
+        return parseGen2(view, forcedVersion);
       }
       return parseGen3(view, forcedVersion);
     };

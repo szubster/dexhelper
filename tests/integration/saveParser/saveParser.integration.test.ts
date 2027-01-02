@@ -75,11 +75,9 @@ describe('saveParser Integration Tests', () => {
     });
 
     it('should parse silver.sav completely', async () => {
-      // Due to the gold/silver structural identity, parseSaveFile might resolve explicitly passed 'silver' as 'gold' based on internal auto-detect bypass or similar.
-      // We check that the core generation is correctly handled.
       const data = await parseSaveFile(getBuffer('silver.sav'), 'silver');
       expect(data.generation).toBe(2);
-      expect(['gold', 'silver']).toContain(data.gameVersion);
+      expect(data.gameVersion).toBe('silver');
       expect(data.trainerName.length).toBeGreaterThan(0);
       expect(data.trainerId).toBeDefined();
       expect(data.party.length).toBeDefined();
