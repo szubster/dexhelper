@@ -1,10 +1,5 @@
 // Gen 3 Narrative / Boss Flag Constants
 
-// Game-specific offset for `flags` array in SaveBlock1
-export const RSE_FLAGS_OFFSET_E = 0x1270;
-export const RSE_FLAGS_OFFSET_RS = 0x1220;
-export const FRLG_FLAGS_OFFSET = 0x0ee0;
-
 // RSE (Ruby, Sapphire, Emerald) System Flags
 export const RSE_SYSTEM_FLAGS_START = 0x860;
 export const RSE_FLAG_BADGE01_GET = RSE_SYSTEM_FLAGS_START + 0x7;

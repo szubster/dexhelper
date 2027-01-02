@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GEN3_EMERALD_EVENT_FLAGS_OFFSET, GEN3_FRLG_EVENT_FLAGS_OFFSET, GEN3_RS_EVENT_FLAGS_OFFSET } from '../offsets';
 import {
   FRLG_FLAG_BADGE01_GET,
   FRLG_FLAG_BADGE02_GET,
@@ -8,7 +9,6 @@ import {
   FRLG_FLAG_BADGE06_GET,
   FRLG_FLAG_BADGE07_GET,
   FRLG_FLAG_BADGE08_GET,
-  FRLG_FLAGS_OFFSET,
   RSE_FLAG_BADGE01_GET,
   RSE_FLAG_BADGE02_GET,
   RSE_FLAG_BADGE03_GET,
@@ -17,8 +17,6 @@ import {
   RSE_FLAG_BADGE06_GET,
   RSE_FLAG_BADGE07_GET,
   RSE_FLAG_BADGE08_GET,
-  RSE_FLAGS_OFFSET_E,
-  RSE_FLAGS_OFFSET_RS,
 } from './constants';
 import { parseGen3NarrativeFlags } from './parser';
 
@@ -35,9 +33,9 @@ describe('parseGen3NarrativeFlags', () => {
   it('should parse Emerald narrative flags correctly (3 badges)', () => {
     const mockBuffer = new ArrayBuffer(0x2000);
     const view = new DataView(mockBuffer);
-    setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE01_GET);
-    setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE02_GET);
-    setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE03_GET);
+    setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE01_GET);
+    setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE02_GET);
+    setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE03_GET);
 
     const result = parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald');
 
@@ -53,8 +51,8 @@ describe('parseGen3NarrativeFlags', () => {
     const frlgBuffer = new ArrayBuffer(0x2000);
     const frlgView = new DataView(frlgBuffer);
 
-    setFlag(frlgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE01_GET);
-    setFlag(frlgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE03_GET);
+    setFlag(frlgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE01_GET);
+    setFlag(frlgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE03_GET);
 
     const result = parseGen3NarrativeFlags(frlgView, saveBlock1Offset, 'firered');
 
@@ -70,7 +68,7 @@ describe('parseGen3NarrativeFlags', () => {
     const rsBuffer = new ArrayBuffer(0x2000);
     const rsView = new DataView(rsBuffer);
 
-    setFlag(rsView, RSE_FLAGS_OFFSET_RS, RSE_FLAG_BADGE01_GET);
+    setFlag(rsView, GEN3_RS_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE01_GET);
 
     const result = parseGen3NarrativeFlags(rsView, saveBlock1Offset, 'ruby');
 
@@ -82,14 +80,14 @@ describe('parseGen3NarrativeFlags', () => {
     const lgBuffer = new ArrayBuffer(0x2000);
     const lgView = new DataView(lgBuffer);
 
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE01_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE02_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE03_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE04_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE05_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE06_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE07_GET);
-    setFlag(lgView, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE08_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE01_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE02_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE03_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE04_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE05_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE06_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE07_GET);
+    setFlag(lgView, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE08_GET);
 
     const result = parseGen3NarrativeFlags(lgView, saveBlock1Offset, 'leafgreen');
 
@@ -134,28 +132,28 @@ describe('parseGen3NarrativeFlags', () => {
       // 0 badges
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Roxanne');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE01_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE01_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Brawly');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE02_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE02_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Wattson');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE03_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE03_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Flannery');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE04_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE04_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Norman');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE05_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE05_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Winona');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE06_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE06_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Tate & Liza');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE07_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE07_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Wallace/Juan');
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_BADGE08_GET);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_BADGE08_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'emerald').upcomingBoss).toBe('Elite Four');
     });
 
@@ -166,28 +164,28 @@ describe('parseGen3NarrativeFlags', () => {
       // 0 badges
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Brock');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE01_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE01_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Misty');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE02_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE02_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Lt. Surge');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE03_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE03_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Erika');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE04_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE04_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Koga');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE05_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE05_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Sabrina');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE06_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE06_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Blaine');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE07_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE07_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Giovanni');
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_BADGE08_GET);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_BADGE08_GET);
       expect(parseGen3NarrativeFlags(view, saveBlock1Offset, 'firered').upcomingBoss).toBe('Elite Four');
     });
   });

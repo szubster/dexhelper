@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FRLG_FLAGS_OFFSET, RSE_FLAGS_OFFSET_E, RSE_FLAGS_OFFSET_RS } from '../narrative/constants';
+import { GEN3_EMERALD_EVENT_FLAGS_OFFSET, GEN3_FRLG_EVENT_FLAGS_OFFSET, GEN3_RS_EVENT_FLAGS_OFFSET } from '../offsets';
 import {
   FRLG_FLAG_DEFEATED_ARTICUNO,
   FRLG_FLAG_DEFEATED_MEWTWO,
@@ -54,10 +54,10 @@ describe('parseGen3MissedItemsAndMilestones', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
 
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_RECEIVED_MASTER_BALL);
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_DEFEATED_GROUDON);
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_DEFEATED_KYOGRE);
-      setFlag(view, RSE_FLAGS_OFFSET_E, RSE_FLAG_DEFEATED_RAYQUAZA);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_RECEIVED_MASTER_BALL);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_DEFEATED_GROUDON);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_DEFEATED_KYOGRE);
+      setFlag(view, GEN3_EMERALD_EVENT_FLAGS_OFFSET, RSE_FLAG_DEFEATED_RAYQUAZA);
 
       const result = parseGen3MissedItemsAndMilestones(view, saveBlock1Offset, 'emerald');
 
@@ -83,8 +83,8 @@ describe('parseGen3MissedItemsAndMilestones', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
 
-      setFlag(view, RSE_FLAGS_OFFSET_RS, RSE_FLAG_RECEIVED_MASTER_BALL);
-      setFlag(view, RSE_FLAGS_OFFSET_RS, RSE_FLAG_DEFEATED_GROUDON);
+      setFlag(view, GEN3_RS_EVENT_FLAGS_OFFSET, RSE_FLAG_RECEIVED_MASTER_BALL);
+      setFlag(view, GEN3_RS_EVENT_FLAGS_OFFSET, RSE_FLAG_DEFEATED_GROUDON);
 
       const result = parseGen3MissedItemsAndMilestones(view, saveBlock1Offset, 'ruby');
 
@@ -110,8 +110,8 @@ describe('parseGen3MissedItemsAndMilestones', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
 
-      setFlag(view, RSE_FLAGS_OFFSET_RS, RSE_FLAG_RECEIVED_MASTER_BALL);
-      setFlag(view, RSE_FLAGS_OFFSET_RS, RSE_FLAG_DEFEATED_KYOGRE);
+      setFlag(view, GEN3_RS_EVENT_FLAGS_OFFSET, RSE_FLAG_RECEIVED_MASTER_BALL);
+      setFlag(view, GEN3_RS_EVENT_FLAGS_OFFSET, RSE_FLAG_DEFEATED_KYOGRE);
 
       const result = parseGen3MissedItemsAndMilestones(view, saveBlock1Offset, 'sapphire');
 
@@ -138,11 +138,11 @@ describe('parseGen3MissedItemsAndMilestones', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
 
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_RECEIVED_MASTER_BALL);
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_MEWTWO);
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_ARTICUNO);
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_ZAPDOS);
-      setFlag(view, FRLG_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_MOLTRES);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_RECEIVED_MASTER_BALL);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_MEWTWO);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_ARTICUNO);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_ZAPDOS);
+      setFlag(view, GEN3_FRLG_EVENT_FLAGS_OFFSET, FRLG_FLAG_DEFEATED_MOLTRES);
 
       const result = parseGen3MissedItemsAndMilestones(view, saveBlock1Offset, 'leafgreen');
 

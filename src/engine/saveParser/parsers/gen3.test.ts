@@ -2289,43 +2289,46 @@ describe('parseGen3 (trainer flags integration)', () => {
 });
 
 describe('parseGen3ContestMaster', () => {
-  it('should return true when all 5 museum paintings exist', () => {
-    const buffer = new ArrayBuffer(0x1000);
-    const view = new DataView(buffer);
-    const section3Offset = 0;
-    const baseOffset = section3Offset + 0x10;
+  it('returns true for Emerald when all 5 museum paintings exist at SaveBlock1 0x2e90', () => {
+    const view = new DataView(new ArrayBuffer(0x4000));
+    const saveBlock1Offset = 0x100;
+    const baseOffset = saveBlock1Offset + 0x2e90;
 
-    // Set museum paintings (indices 8 to 12) to have non-zero species
     for (let i = 0; i < 5; i++) {
-      view.setUint16(baseOffset + (8 + i) * 32 + 8, 25, true); // Pikachu
+      view.setUint16(baseOffset + (8 + i) * 32 + 8, 25, true);
     }
 
-    const result = parseGen3ContestMaster(view, section3Offset);
-    expect(result).toBe(true);
+    expect(parseGen3ContestMaster(view, saveBlock1Offset, 'emerald')).toBe(true);
+    expect(parseGen3ContestMaster(view, saveBlock1Offset, 'ruby')).toBe(false);
   });
 
-  it('should return false when one of the museum paintings is missing (species is 0)', () => {
-    const buffer = new ArrayBuffer(0x1000);
-    const view = new DataView(buffer);
-    const section3Offset = 0;
-    const baseOffset = section3Offset + 0x10;
+  it('returns true for Ruby and Sapphire when all 5 museum paintings exist at SaveBlock1 0x2dfc', () => {
+    const view = new DataView(new ArrayBuffer(0x4000));
+    const baseOffset = 0x2dfc;
 
-    // Set museum paintings (indices 8 to 12)
-    view.setUint16(baseOffset + (8 + 0) * 32 + 8, 25, true); // Pikachu
-    view.setUint16(baseOffset + (8 + 1) * 32 + 8, 25, true); // Pikachu
-    view.setUint16(baseOffset + (8 + 2) * 32 + 8, 0, true); // Missing painting
-    view.setUint16(baseOffset + (8 + 3) * 32 + 8, 25, true); // Pikachu
-    view.setUint16(baseOffset + (8 + 4) * 32 + 8, 25, true); // Pikachu
+    for (let i = 0; i < 5; i++) {
+      view.setUint16(baseOffset + (8 + i) * 32 + 8, 25, true);
+    }
 
-    const result = parseGen3ContestMaster(view, section3Offset);
-    expect(result).toBe(false);
+    expect(parseGen3ContestMaster(view, 0, 'ruby')).toBe(true);
+    expect(parseGen3ContestMaster(view, 0, 'sapphire')).toBe(true);
+    expect(parseGen3ContestMaster(view, 0, 'emerald')).toBe(false);
+  });
+
+  it('returns false when one of the museum paintings is missing (species is 0)', () => {
+    const view = new DataView(new ArrayBuffer(0x4000));
+    const baseOffset = 0x2e90;
+
+    for (let i = 0; i < 5; i++) {
+      view.setUint16(baseOffset + (8 + i) * 32 + 8, i === 2 ? 0 : 25, true);
+    }
+
+    expect(parseGen3ContestMaster(view, 0, 'emerald')).toBe(false);
   });
 
   it('should throw an error on out of bounds read', () => {
-    const buffer = new ArrayBuffer(0x10);
-    const view = new DataView(buffer);
-    const section3Offset = 0;
-    expect(() => parseGen3ContestMaster(view, section3Offset)).toThrow('The save file is corrupted or incomplete.');
+    const view = new DataView(new ArrayBuffer(0x10));
+    expect(() => parseGen3ContestMaster(view, 0, 'emerald')).toThrow('The save file is corrupted or incomplete.');
   });
 });
 

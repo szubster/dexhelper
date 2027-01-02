@@ -2,12 +2,9 @@
  * Gen 3 Trainer Defeat Flags and Rematch Flags Parser
  */
 
-// --- Module-Level Constants ---
+import { getGen3EventFlagsOffset } from '../offsets';
 
-// Game-specific offset for `flags` array in SaveBlock1
-export const RSE_FLAGS_OFFSET_E = 0x1270;
-export const RSE_FLAGS_OFFSET_RS = 0x1220;
-export const FRLG_FLAGS_OFFSET = 0x0ee0;
+// --- Module-Level Constants ---
 
 // Logical ID start inside flags array
 export const TRAINER_FLAGS_START = 0x500;
@@ -41,21 +38,19 @@ export const BIT_MASK = 1;
  */
 export function parseGen3TrainerDefeatFlags(view: DataView, saveBlock1Offset: number, gameVersion: string): boolean[] {
   try {
-    let baseFlagsOffset = 0;
     let maxTrainers = 0;
 
     if (gameVersion === 'emerald') {
-      baseFlagsOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_E;
       maxTrainers = MAX_TRAINERS_EMERALD;
     } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
-      baseFlagsOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_RS;
       maxTrainers = MAX_TRAINERS_RS;
     } else if (gameVersion === 'firered' || gameVersion === 'leafgreen') {
-      baseFlagsOffset = saveBlock1Offset + FRLG_FLAGS_OFFSET;
       maxTrainers = MAX_TRAINERS_FRLG;
     } else {
       return []; // Unsupported
     }
+
+    const baseFlagsOffset = saveBlock1Offset + getGen3EventFlagsOffset(gameVersion);
 
     const startOffset = baseFlagsOffset + TRAINER_FLAGS_BYTE_OFFSET;
     const defeatedFlags: boolean[] = [];

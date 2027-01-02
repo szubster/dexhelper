@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest';
+import { GEN3_EMERALD_EVENT_FLAGS_OFFSET, GEN3_FRLG_EVENT_FLAGS_OFFSET, GEN3_RS_EVENT_FLAGS_OFFSET } from '../offsets';
 import {
-  FRLG_FLAGS_OFFSET,
   parseGen3TrainerDefeatFlags,
   parseGen3TrainerRematchFlags,
   REMATCH_OFFSET_E,
   REMATCH_OFFSET_FRLG,
   REMATCH_OFFSET_RS,
-  RSE_FLAGS_OFFSET_E,
-  RSE_FLAGS_OFFSET_RS,
   TRAINER_FLAGS_BYTE_OFFSET,
 } from './parser';
 
@@ -18,7 +16,7 @@ describe('Gen 3 Trainer Flags Parser', () => {
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
 
-      const startOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_E + TRAINER_FLAGS_BYTE_OFFSET;
+      const startOffset = saveBlock1Offset + GEN3_EMERALD_EVENT_FLAGS_OFFSET + TRAINER_FLAGS_BYTE_OFFSET;
 
       view.setUint8(startOffset, 0b00000101); // 5
       view.setUint8(startOffset + 107, 0b10000000); // 128
@@ -37,7 +35,7 @@ describe('Gen 3 Trainer Flags Parser', () => {
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
 
-      const startOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_RS + TRAINER_FLAGS_BYTE_OFFSET;
+      const startOffset = saveBlock1Offset + GEN3_RS_EVENT_FLAGS_OFFSET + TRAINER_FLAGS_BYTE_OFFSET;
 
       view.setUint8(startOffset, 0b00000001);
 
@@ -53,7 +51,7 @@ describe('Gen 3 Trainer Flags Parser', () => {
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
 
-      const startOffset = saveBlock1Offset + FRLG_FLAGS_OFFSET + TRAINER_FLAGS_BYTE_OFFSET;
+      const startOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET + TRAINER_FLAGS_BYTE_OFFSET;
 
       view.setUint8(startOffset, 0b00000010); // Trainer 1 -> 1
 
