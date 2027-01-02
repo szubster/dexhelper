@@ -35,18 +35,6 @@ export const POKE_VERSION_MAP: Record<string, number> = {
   leafgreen: 11,
 };
 
-export const ENCOUNTER_METHOD = {
-  WALK: 1,
-  SURF: 2,
-  OLD_ROD: 3,
-  GOOD_ROD: 4,
-  SUPER_ROD: 5,
-  GIFT: 6,
-  ROCK_SMASH: 7,
-  HEADBUTT: 8,
-  BUG_CATCHING_CONTEST: 18,
-} as const;
-
 export const ENCOUNTER_METHOD_MAP: Record<string, number> = {
   walk: 1,
   surf: 2,
@@ -177,7 +165,7 @@ export const MOVE_DAMAGE_CLASS = {
 
 export interface CompactEncounterDetail {
   c: number; // chance
-  method: number; // method (ENCOUNTER_METHOD)
+  method: number; // method (ENCOUNTER_METHOD_MAP / REVERSE_METHOD_MAP)
   min: number; // min_level
   max?: number | undefined; // max_level
   t?: number | undefined; // time of day bitmask (1: morning, 2: day, 4: night)

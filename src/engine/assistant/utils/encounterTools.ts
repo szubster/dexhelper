@@ -1,22 +1,18 @@
+import { getGenerationConfig } from '../../../utils/generationConfig';
 import type { PokemonInstance, SaveData } from '../../saveParser/index';
 import type { Suggestion } from '../strategies/types';
 
-export const ITEM_HEADBUTT_GEN2 = 192;
-export const ITEM_ROCK_SMASH_GEN2 = 198;
-export const ITEM_SURF_GEN3 = 399;
-export const ITEM_OLD_ROD_GEN1 = 52;
-export const ITEM_OLD_ROD_GEN2 = 69;
-export const ITEM_OLD_ROD_GEN3 = 260;
-export const ITEM_GOOD_ROD_GEN1 = 53;
-export const ITEM_GOOD_ROD_GEN2 = 70;
-export const ITEM_GOOD_ROD_GEN3 = 261;
-export const ITEM_SUPER_ROD_GEN1 = 54;
-export const ITEM_SUPER_ROD_GEN2 = 71;
-export const ITEM_SUPER_ROD_GEN3 = 262;
+// Generation-specific internal item IDs (PokeRed / PokeCrystal / PokeEmerald)
+const ITEM_SURF_GEN1 = 198; // 0xC6 HM03 Surf
+export const ITEM_HEADBUTT_GEN2 = 192; // 0xC0 TM02 Headbutt
+export const ITEM_ROCK_SMASH_GEN2 = 198; // 0xC6 TM08 Rock Smash
+const ITEM_SURF_GEN2 = 243; // 0xF3 HM03 Surf
+const ITEM_SURF_GEN3 = 341; // 0x0155 HM03 Surf
+const ITEM_ROCK_SMASH_GEN3 = 344; // 0x0158 HM06 Rock Smash
 
 export const MOVE_HEADBUTT = 29;
 export const MOVE_ROCK_SMASH = 249;
-export const MOVE_SURF = 57;
+const MOVE_SURF = 57;
 
 /**
  * Represents the set of exploration tools and Hidden Machines (HMs) currently
@@ -62,44 +58,102 @@ export interface PlayerTools {
  *   // Player can access water encounters
  * }
  */
-export function extractPlayerTools(saveData: SaveData, allInstances: PokemonInstance[]): PlayerTools {
-  // ⚡ Bolt: Removed .some() chains and closures in favor of imperative loops to eliminate intermediate array/closure allocations (O(N) -> O(1) memory overhead)
-  let hasHeadbutt = false;
-  let hasRockSmash = false;
-  let hasSurf = false;
-  let hasOldRod = false;
-  let hasGoodRod = false;
-  let hasSuperRod = false;
+function applyPocketTools(
+  items: readonly { id: number; quantity: number }[] | undefined,
+  generation: number,
+  rodIds: { OLD: number; GOOD: number; SUPER: number } | undefined,
+  tools: PlayerTools,
+): void {
+  if (!items) return;
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
+    if (!item || item.quantity <= 0) continue;
 
-  const inventory = saveData.inventory || [];
-  for (let i = 0; i < inventory.length; i++) {
-    const item = inventory[i];
-    if (item && item.quantity > 0) {
-      const id = item.id;
-      if (id === ITEM_HEADBUTT_GEN2) hasHeadbutt = true;
-      else if (id === ITEM_ROCK_SMASH_GEN2) {
-        hasRockSmash = true;
-      } else if (id === ITEM_SURF_GEN3) hasSurf = true;
-      else if (id === ITEM_OLD_ROD_GEN1 || id === ITEM_OLD_ROD_GEN2 || id === ITEM_OLD_ROD_GEN3) hasOldRod = true;
-      else if (id === ITEM_GOOD_ROD_GEN1 || id === ITEM_GOOD_ROD_GEN2 || id === ITEM_GOOD_ROD_GEN3) hasGoodRod = true;
-      else if (id === ITEM_SUPER_ROD_GEN1 || id === ITEM_SUPER_ROD_GEN2 || id === ITEM_SUPER_ROD_GEN3)
-        hasSuperRod = true;
+    const id = item.id;
+    if (generation === 1) {
+      if (id === ITEM_SURF_GEN1) tools.hasSurf = true;
+    } else if (generation === 2) {
+      if (id === ITEM_HEADBUTT_GEN2) tools.hasHeadbutt = true;
+      else if (id === ITEM_ROCK_SMASH_GEN2) tools.hasRockSmash = true;
+      else if (id === ITEM_SURF_GEN2) tools.hasSurf = true;
+    } else if (generation === 3) {
+      if (id === ITEM_SURF_GEN3) tools.hasSurf = true;
+      else if (id === ITEM_ROCK_SMASH_GEN3) tools.hasRockSmash = true;
+    }
+
+    if (rodIds) {
+      if (id === rodIds.OLD) tools.hasOldRod = true;
+      else if (id === rodIds.GOOD) tools.hasGoodRod = true;
+      else if (id === rodIds.SUPER) tools.hasSuperRod = true;
     }
   }
+}
 
-  const pcItems = saveData.pcItems || [];
-  for (let i = 0; i < pcItems.length; i++) {
-    const item = pcItems[i];
-    if (item && item.quantity > 0) {
-      const id = item.id;
-      if (id === ITEM_HEADBUTT_GEN2) hasHeadbutt = true;
-      else if (id === ITEM_ROCK_SMASH_GEN2) {
-        hasRockSmash = true;
-      } else if (id === ITEM_SURF_GEN3) hasSurf = true;
-      else if (id === ITEM_OLD_ROD_GEN1 || id === ITEM_OLD_ROD_GEN2 || id === ITEM_OLD_ROD_GEN3) hasOldRod = true;
-      else if (id === ITEM_GOOD_ROD_GEN1 || id === ITEM_GOOD_ROD_GEN2 || id === ITEM_GOOD_ROD_GEN3) hasGoodRod = true;
-      else if (id === ITEM_SUPER_ROD_GEN1 || id === ITEM_SUPER_ROD_GEN2 || id === ITEM_SUPER_ROD_GEN3)
-        hasSuperRod = true;
+function hasItemInBagOrPc(saveData: SaveData, itemId: number): boolean {
+  const inventory = saveData.inventory;
+  if (inventory) {
+    for (let i = 0; i < inventory.length; i++) {
+      const item = inventory[i];
+      if (item && item.id === itemId && item.quantity > 0) return true;
+    }
+  }
+  const pcItems = saveData.pcItems;
+  if (pcItems) {
+    for (let i = 0; i < pcItems.length; i++) {
+      const item = pcItems[i];
+      if (item && item.id === itemId && item.quantity > 0) return true;
+    }
+  }
+  return false;
+}
+
+function getRodIdsForGeneration(generation: number): { OLD: number; GOOD: number; SUPER: number } | undefined {
+  if (generation !== 1 && generation !== 2 && generation !== 3) return undefined;
+  return getGenerationConfig(generation)?.rodIds;
+}
+
+/**
+ * Checks whether the player owns a fishing rod capable of triggering the given encounter method
+ * (requiring `quantity > 0` in backpack inventory or PC item storage).
+ */
+export function hasFishingRodForMethod(saveData: SaveData, method: string): boolean {
+  const rodIds = getRodIdsForGeneration(saveData.generation);
+  if (!rodIds) return false;
+  if (method === 'feebas-tile-fishing') {
+    return (
+      hasItemInBagOrPc(saveData, rodIds.OLD) ||
+      hasItemInBagOrPc(saveData, rodIds.GOOD) ||
+      hasItemInBagOrPc(saveData, rodIds.SUPER)
+    );
+  }
+  const rodId = method.includes('old') ? rodIds.OLD : method.includes('good') ? rodIds.GOOD : rodIds.SUPER;
+  return hasItemInBagOrPc(saveData, rodId);
+}
+
+export function extractPlayerTools(saveData: SaveData, allInstances: PokemonInstance[]): PlayerTools {
+  // ⚡ Bolt: Removed .some() chains and closures in favor of imperative loops to eliminate intermediate array/closure allocations (O(N) -> O(1) memory overhead)
+  const tools: PlayerTools = {
+    hasHeadbutt: false,
+    hasRockSmash: false,
+    hasSurf: false,
+    hasOldRod: false,
+    hasGoodRod: false,
+    hasSuperRod: false,
+  };
+
+  const generation = saveData.generation;
+  const rodIds = getRodIdsForGeneration(generation);
+
+  applyPocketTools(saveData.inventory, generation, rodIds, tools);
+  applyPocketTools(saveData.pcItems, generation, rodIds, tools);
+
+  if (saveData.generation === 3 && saveData.gen3TMHMs) {
+    const tmhms = saveData.gen3TMHMs;
+    for (let i = 0; i < tmhms.length; i++) {
+      const tm = tmhms[i];
+      if (!tm || tm.quantity <= 0) continue;
+      if (tm.itemId === ITEM_SURF_GEN3 || tm.moveId === MOVE_SURF) tools.hasSurf = true;
+      else if (tm.itemId === ITEM_ROCK_SMASH_GEN3 || tm.moveId === MOVE_ROCK_SMASH) tools.hasRockSmash = true;
     }
   }
 
@@ -109,21 +163,14 @@ export function extractPlayerTools(saveData: SaveData, allInstances: PokemonInst
       const moves = p.moves || [];
       for (let j = 0; j < moves.length; j++) {
         const m = moves[j];
-        if (m === MOVE_HEADBUTT) hasHeadbutt = true;
-        else if (m === MOVE_ROCK_SMASH) hasRockSmash = true;
-        else if (m === MOVE_SURF) hasSurf = true;
+        if (m === MOVE_HEADBUTT) tools.hasHeadbutt = true;
+        else if (m === MOVE_ROCK_SMASH) tools.hasRockSmash = true;
+        else if (m === MOVE_SURF) tools.hasSurf = true;
       }
     }
   }
 
-  return {
-    hasHeadbutt,
-    hasRockSmash,
-    hasSurf,
-    hasOldRod,
-    hasGoodRod,
-    hasSuperRod,
-  };
+  return tools;
 }
 
 /**
@@ -171,7 +218,7 @@ export function filterSuggestionsByMissingTools(
             const d = details[dIdx];
             if (d) {
               let methodAccessible = true;
-              if (d.method === 'headbutt' && !playerTools.hasHeadbutt) {
+              if (d.method.startsWith('headbutt') && !playerTools.hasHeadbutt) {
                 methodAccessible = false;
                 missingTools.add('Headbutt');
               } else if (d.method === 'rock-smash' && !playerTools.hasRockSmash) {
@@ -189,6 +236,14 @@ export function filterSuggestionsByMissingTools(
               } else if (d.method === 'super-rod' && !playerTools.hasSuperRod) {
                 methodAccessible = false;
                 missingTools.add('Super Rod');
+              } else if (
+                d.method === 'feebas-tile-fishing' &&
+                !playerTools.hasOldRod &&
+                !playerTools.hasGoodRod &&
+                !playerTools.hasSuperRod
+              ) {
+                methodAccessible = false;
+                missingTools.add('Fishing Rod');
               }
 
               if (methodAccessible) {

@@ -463,9 +463,9 @@ describe('Catch Encounter Filtering', () => {
     const saveData = createMockSaveData({
       owned: new Set([16, 17, 18]),
       inventory: [
-        { id: 69, quantity: 1 }, // Old Rod (Gen 2)
-        { id: 70, quantity: 1 }, // Good Rod (Gen 2)
-        { id: 71, quantity: 1 }, // Super Rod (Gen 2)
+        { id: 57, quantity: 1 }, // Old Rod (Gen 2)
+        { id: 58, quantity: 1 }, // Good Rod (Gen 2)
+        { id: 60, quantity: 1 }, // Super Rod (Gen 2)
       ],
     });
     const apiData = createMockApiData();
@@ -473,6 +473,8 @@ describe('Catch Encounter Filtering', () => {
     const { suggestions } = await generateSuggestions(saveData, false, 'crystal', apiData, mockStrategyWithCatch);
     const catchLocal = suggestions.find((s) => s.id === 'catch-local') as CatchSuggestion | undefined;
     expect(catchLocal).toBeDefined();
+    expect(catchLocal?.priority).toBe(120);
+    expect(catchLocal?.warning).toBeUndefined();
     expect(catchLocal?.encounterInfo?.[16]).toHaveLength(1);
     expect(catchLocal?.encounterInfo?.[17]).toHaveLength(1);
     expect(catchLocal?.encounterInfo?.[18]).toHaveLength(1);

@@ -3,8 +3,8 @@ import { Link } from '@tanstack/react-router';
 import { Fish, Moon, Sun, Sunrise, Target, Trees, Waves } from 'lucide-react';
 import React from 'react';
 import type { EncounterDetail } from '../../engine/assistant/strategies/types';
+import { hasFishingRodForMethod } from '../../engine/assistant/utils/encounterTools';
 import type { SaveData } from '../../engine/saveParser/index';
-import { getGenerationConfig } from '../../utils/generationConfig';
 import { PokemonSprite } from '../pokemon/PokemonSprite';
 
 // ⚡ Bolt: Wrap in React.memo to prevent unnecessary re-renders when parent AssistantSuggestionCard re-renders
@@ -22,24 +22,13 @@ export const CatchMethodSection = React.memo(function CatchMethodSection({
   return (
     <>
       {catchMethods.map(([method, pokes]: [string, { pid: number; enc: EncounterDetail }[]]) => {
-        const isRod = method.includes('rod');
+        const isRod = method.includes('rod') || method === 'feebas-tile-fishing';
         const isSurf = method === 'surf';
         const isGrass = method === 'walk';
+        const isHeadbutt = method.startsWith('headbutt');
 
-        let isOwned = true;
-        if (isRod) {
-          const genConfig = getGenerationConfig(saveData.generation);
-          const rodIds = genConfig.rodIds;
-          if (!rodIds) {
-            isOwned = false;
-          } else {
-            const rodId = method.includes('old') ? rodIds.OLD : method.includes('good') ? rodIds.GOOD : rodIds.SUPER;
-            isOwned =
-              saveData.inventory.some((i) => i.id === rodId) ||
-              (saveData.pcItems?.some((i) => i.id === rodId) ?? false);
-          }
-        }
-        const Icon = isRod ? Fish : isSurf ? Waves : isGrass ? Trees : Target;
+        const isOwned = isRod ? hasFishingRodForMethod(saveData, method) : true;
+        const Icon = isRod ? Fish : isSurf ? Waves : isGrass || isHeadbutt ? Trees : Target;
         const label = method.replace(/-/g, ' ').toUpperCase();
 
         return (

@@ -601,4 +601,80 @@ describe('catchGenerator', () => {
     expect(suggestions).toHaveLength(1);
     expect(suggestions[0]?.id).toBe('catch-nearby-50-1');
   });
+
+  it('preserves extended encounter methods (headbutt tiers, pokeflute, feebas-tile-fishing) instead of collapsing to walk', () => {
+    const apiData = {
+      localEncounters: [
+        {
+          pid: 204,
+          enc: [
+            {
+              aid: 10,
+              v: 6,
+              d: [
+                { c: 50, method: 9, min: 10, max: 10 },
+                { c: 30, method: 10, min: 10, max: 10 },
+                { c: 20, method: 11, min: 10, max: 10 },
+              ],
+            },
+          ],
+        },
+      ],
+      localAid: 10,
+      missingEncounters: {
+        349: { enc: [{ aid: 50, v: 6, d: [{ c: 50, method: 22, min: 20, max: 25 }] }] },
+      },
+      ancestralEncounters: {
+        143: {
+          143: {
+            pid: 143,
+            enc: [{ aid: 60, v: 6, d: [{ c: 100, method: 14, min: 50, max: 50 }] }],
+          },
+        },
+      },
+      allLocations: [],
+    } as unknown as AssistantApiData;
+
+    const myOtIds = new Set<number>();
+    const missingIds = new Set<number>([204, 349, 143]);
+    const queryTargets = [204, 349, 143];
+    const saveData = { generation: 2, currentMapId: 10 } as SaveData;
+    const suggestions: Suggestion[] = [];
+    const localPids = new Set<number>();
+
+    const mockStrategy = {
+      ...gen1Strategy,
+      getMapDistance: (_curr: number, target: number) => {
+        if (target === 50) return { distance: 1, name: 'Route 119' };
+        if (target === 60) return { distance: 2, name: 'Vermilion City' };
+        return null;
+      },
+    } as unknown as AssistantStrategy;
+
+    generateCatchSuggestions(
+      apiData,
+      6,
+      myOtIds,
+      missingIds,
+      queryTargets,
+      saveData,
+      mockStrategy,
+      suggestions,
+      localPids,
+    );
+
+    const local = suggestions.find((s) => s.id === 'catch-local');
+    const nearby = suggestions.find((s) => s.id === 'catch-nearby-50-1');
+    const preEvo = suggestions.find((s) => s.id === 'catch-preevo-nearby-60-2');
+
+    expect(local?.category === 'Catch' ? local.encounterInfo?.[204]?.map((d) => d.method) : []).toEqual([
+      'headbutt-low',
+      'headbutt-normal',
+      'headbutt-high',
+    ]);
+    expect(nearby?.category === 'Catch' ? nearby.encounterInfo?.[349]?.[0]?.method : undefined).toBe(
+      'feebas-tile-fishing',
+    );
+    expect(preEvo?.category === 'Catch' ? preEvo.encounterInfo?.[143]?.[0]?.method : undefined).toBe('pokeflute');
+  });
 });

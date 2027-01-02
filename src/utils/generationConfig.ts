@@ -125,7 +125,7 @@ const gen3Config: GenerationConfig = {
   fallbackSpriteUrl: (id) =>
     `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`,
   pokeballs: ['poke', 'great', 'ultra', 'safari', 'heavy', 'lure', 'fast', 'friend', 'moon', 'love', 'level'],
-  rodIds: { OLD: 57, GOOD: 58, SUPER: 60 },
+  rodIds: { OLD: 262, GOOD: 263, SUPER: 264 },
   hasHiddenPower: true,
   hasUnifiedSpecial: false,
   hasBreeding: true,

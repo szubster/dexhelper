@@ -1,9 +1,9 @@
+import { REVERSE_METHOD_MAP } from '../../../db/schema';
 import { STATIC_GIFT_DATA as STATIC_GIFT_DATA_GEN1 } from '../../data/gen1/assistantData';
 import { STATIC_GIFT_DATA as STATIC_GIFT_DATA_GEN2 } from '../../data/gen2/assistantData';
 import { STATIC_GIFT_DATA as STATIC_GIFT_DATA_GEN3 } from '../../data/gen3/assistantData';
 import type { SaveData } from '../../saveParser/index';
 import {
-  METHOD_NAMES,
   PRIORITY_ROAMER,
   PRIORITY_WEATHER_ANOMALY,
   SPECIES_GROUDON,
@@ -146,7 +146,7 @@ export function generateCatchSuggestions(
           if (!ed) continue;
           details.push({
             chance: ed.c,
-            method: METHOD_NAMES[ed.method] || 'walk',
+            method: REVERSE_METHOD_MAP[ed.method] || 'walk',
             minLevel: ed.min,
             maxLevel: ed.max,
             areaId: re.aid,
@@ -218,7 +218,7 @@ export function generateCatchSuggestions(
         if (!ed) continue;
         bestDetails.push({
           chance: ed.c,
-          method: METHOD_NAMES[ed.method] || 'walk',
+          method: REVERSE_METHOD_MAP[ed.method] || 'walk',
           minLevel: ed.min,
           maxLevel: ed.max,
           areaId,
@@ -300,7 +300,7 @@ export function generateCatchSuggestions(
         if (!ed) continue;
         bestDetails.push({
           chance: ed.c,
-          method: METHOD_NAMES[ed.method] || 'walk',
+          method: REVERSE_METHOD_MAP[ed.method] || 'walk',
           minLevel: ed.min,
           maxLevel: ed.max,
           areaId,
