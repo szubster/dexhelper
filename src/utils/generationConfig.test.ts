@@ -6,12 +6,14 @@ describe('getGenerationConfig', () => {
     const config = getGenerationConfig(1);
     expect(config).toBe(GENERATION_CONFIGS[1]);
     expect(config.id).toBe(1);
+    expect(config.rodIds).toEqual({ OLD: 76, GOOD: 77, SUPER: 78 });
   });
 
   it('should return the correct configuration for an existing generation (Gen 2)', () => {
     const config = getGenerationConfig(2);
     expect(config).toBe(GENERATION_CONFIGS[2]);
     expect(config.id).toBe(2);
+    expect(config.rodIds).toEqual({ OLD: 57, GOOD: 58, SUPER: 60 });
   });
 
   it('should return the correct configuration for an existing generation (Gen 3)', () => {
@@ -19,6 +21,7 @@ describe('getGenerationConfig', () => {
     expect(config.id).toBe(3);
     expect(config.label).toBe('Gen III');
     expect(config.maxDex).toBe(386);
+    expect(config.rodIds).toEqual({ OLD: 262, GOOD: 263, SUPER: 264 });
   });
 
   it('should throw an error for an unknown generation (e.g. Gen 4)', () => {

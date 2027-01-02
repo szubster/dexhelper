@@ -213,6 +213,59 @@ describe('AssistantSuggestionCard', () => {
     await expect.element(page.getByText('MISSING_ROD', { exact: false })).toBeVisible();
   });
 
+  it('treats quantity 0 rod entries as missing and recognizes Gen 3 rod IDs and feebas-tile-fishing', async () => {
+    const rodSuggestion: Suggestion = {
+      id: 'test-rod-qty0',
+      priority: 45,
+      category: 'Catch',
+      title: 'Fish Feebas',
+      description: 'Fish it.',
+      pokemonIds: [129, 349],
+      encounterInfo: {
+        129: [{ areaId: 0, method: 'old-rod', chance: 100, minLevel: 5, maxLevel: 5 }],
+        349: [{ areaId: 0, method: 'feebas-tile-fishing', chance: 50, minLevel: 20, maxLevel: 25 }],
+      },
+    };
+
+    const gen3ZeroQtyRod: SaveData = {
+      ...mockSaveData,
+      generation: 3,
+      gameVersion: 'emerald',
+      inventory: [{ id: 262, quantity: 0 }],
+      pcItems: [],
+    } as unknown as SaveData;
+
+    const firstRender = await renderWithProviders(
+      <AssistantSuggestionCard
+        suggestion={rodSuggestion}
+        style={defaultStyle}
+        showDebug={false}
+        saveData={gen3ZeroQtyRod}
+        getPokemonName={mockGetPokemonName}
+      />,
+    );
+
+    await expect.element(page.getByText('MISSING_ROD', { exact: false }).first()).toBeVisible();
+    await firstRender.unmount();
+
+    const gen3OwnedRod: SaveData = {
+      ...gen3ZeroQtyRod,
+      inventory: [{ id: 262, quantity: 1 }],
+    };
+
+    await renderWithProviders(
+      <AssistantSuggestionCard
+        suggestion={rodSuggestion}
+        style={defaultStyle}
+        showDebug={false}
+        saveData={gen3OwnedRod}
+        getPokemonName={mockGetPokemonName}
+      />,
+    );
+
+    await expect.element(page.getByText('MISSING_ROD', { exact: false })).not.toBeInTheDocument();
+  });
+
   it('renders warning and debug info', async () => {
     const suggestion: Suggestion = {
       id: 'test-5',
