@@ -1,6 +1,3 @@
-export const EMERALD_EVENT_FLAGS_BASE_OFFSET = 0x1270;
-export const FRLG_EVENT_FLAGS_BASE_OFFSET = 0x0ee0;
-
 // Emerald Move Tutor Flag IDs
 export const EMERALD_MOVE_TUTOR_SWAGGER_FLAG = 433; // 0x1B1
 export const EMERALD_MOVE_TUTOR_ROLLOUT_FLAG = 434; // 0x1B2

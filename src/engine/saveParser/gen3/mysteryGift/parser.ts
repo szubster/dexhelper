@@ -1,4 +1,5 @@
 import type { GameVersion, Gen3MysteryGift } from '../../parsers/common';
+import { getGen3EventFlagsOffset } from '../offsets';
 import {
   FRLG_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BIT,
   FRLG_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BYTE,
@@ -8,9 +9,6 @@ import {
   FRLG_FLAG_RECEIVED_AURORA_TICKET_BYTE,
   FRLG_FLAG_RECEIVED_MYSTIC_TICKET_BIT,
   FRLG_FLAG_RECEIVED_MYSTIC_TICKET_BYTE,
-  MYSTERY_GIFT_FLAGS_OFFSET_EMERALD,
-  MYSTERY_GIFT_FLAGS_OFFSET_FRLG,
-  MYSTERY_GIFT_FLAGS_OFFSET_RS,
   RSE_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BIT,
   RSE_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BYTE,
   RSE_FLAG_ENABLE_SHIP_FARAWAY_ISLAND_BIT,
@@ -44,17 +42,7 @@ export function parseGen3MysteryGift(
   saveBlock1Offset: number,
   gameVersion: GameVersion,
 ): Gen3MysteryGift {
-  let flagsOffset = saveBlock1Offset;
-  if (gameVersion === 'emerald') {
-    flagsOffset += MYSTERY_GIFT_FLAGS_OFFSET_EMERALD;
-  } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
-    flagsOffset += MYSTERY_GIFT_FLAGS_OFFSET_RS;
-  } else if (gameVersion === 'firered' || gameVersion === 'leafgreen') {
-    flagsOffset += MYSTERY_GIFT_FLAGS_OFFSET_FRLG;
-  } else {
-    // Fallback if somehow not a gen3 version
-    flagsOffset += MYSTERY_GIFT_FLAGS_OFFSET_RS;
-  }
+  const flagsOffset = saveBlock1Offset + getGen3EventFlagsOffset(gameVersion);
 
   let hasAuroraTicket = false;
   let hasMysticTicket = false;

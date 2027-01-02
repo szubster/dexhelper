@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { GEN3_EMERALD_EVENT_FLAGS_OFFSET, GEN3_FRLG_EVENT_FLAGS_OFFSET, GEN3_RS_EVENT_FLAGS_OFFSET } from '../offsets';
 import * as constants from './constants';
 import { parseGen3MysteryGift } from './parser';
 
@@ -26,7 +27,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_EMERALD;
+      const flagsOffset = saveBlock1Offset + GEN3_EMERALD_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_RECEIVED_AURORA_TICKET_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_RECEIVED_AURORA_TICKET_BIT);
@@ -39,7 +40,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_RS;
+      const flagsOffset = saveBlock1Offset + GEN3_RS_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_RECEIVED_MYSTIC_TICKET_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_RECEIVED_MYSTIC_TICKET_BIT);
@@ -52,7 +53,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_EMERALD;
+      const flagsOffset = saveBlock1Offset + GEN3_EMERALD_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_RECEIVED_OLD_SEA_MAP_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_RECEIVED_OLD_SEA_MAP_BIT);
@@ -65,7 +66,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_RS;
+      const flagsOffset = saveBlock1Offset + GEN3_RS_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BIT);
@@ -78,7 +79,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_RS;
+      const flagsOffset = saveBlock1Offset + GEN3_RS_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_ENABLE_SHIP_SOUTHERN_ISLAND_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_ENABLE_SHIP_SOUTHERN_ISLAND_BIT);
@@ -91,7 +92,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_RS;
+      const flagsOffset = saveBlock1Offset + GEN3_RS_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_ENABLE_SHIP_NAVEL_ROCK_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_ENABLE_SHIP_NAVEL_ROCK_BIT);
@@ -104,7 +105,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_EMERALD;
+      const flagsOffset = saveBlock1Offset + GEN3_EMERALD_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.RSE_FLAG_ENABLE_SHIP_FARAWAY_ISLAND_BYTE;
       view.setUint8(byteOffset, 1 << constants.RSE_FLAG_ENABLE_SHIP_FARAWAY_ISLAND_BIT);
@@ -117,7 +118,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_RS;
+      const flagsOffset = saveBlock1Offset + GEN3_RS_EVENT_FLAGS_OFFSET;
 
       // Set the bits anyway
       let byteOffset = flagsOffset + constants.RSE_FLAG_RECEIVED_OLD_SEA_MAP_BYTE;
@@ -141,7 +142,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_FRLG;
+      const flagsOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.FRLG_FLAG_RECEIVED_AURORA_TICKET_BYTE;
       view.setUint8(byteOffset, 1 << constants.FRLG_FLAG_RECEIVED_AURORA_TICKET_BIT);
@@ -154,7 +155,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_FRLG;
+      const flagsOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.FRLG_FLAG_RECEIVED_MYSTIC_TICKET_BYTE;
       view.setUint8(byteOffset, 1 << constants.FRLG_FLAG_RECEIVED_MYSTIC_TICKET_BIT);
@@ -167,7 +168,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_FRLG;
+      const flagsOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
       // This is where Old Sea Map would be for RSE
       const byteOffset = flagsOffset + constants.RSE_FLAG_RECEIVED_OLD_SEA_MAP_BYTE;
@@ -181,7 +182,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_FRLG;
+      const flagsOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.FRLG_FLAG_ENABLE_SHIP_NAVEL_ROCK_BYTE;
       view.setUint8(byteOffset, 1 << constants.FRLG_FLAG_ENABLE_SHIP_NAVEL_ROCK_BIT);
@@ -194,7 +195,7 @@ describe('parseGen3MysteryGift', () => {
       const buffer = new ArrayBuffer(0x2000);
       const view = new DataView(buffer);
       const saveBlock1Offset = 0;
-      const flagsOffset = saveBlock1Offset + constants.MYSTERY_GIFT_FLAGS_OFFSET_FRLG;
+      const flagsOffset = saveBlock1Offset + GEN3_FRLG_EVENT_FLAGS_OFFSET;
 
       const byteOffset = flagsOffset + constants.FRLG_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BYTE;
       view.setUint8(byteOffset, 1 << constants.FRLG_FLAG_ENABLE_SHIP_BIRTH_ISLAND_BIT);

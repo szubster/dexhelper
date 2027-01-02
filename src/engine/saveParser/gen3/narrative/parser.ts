@@ -1,3 +1,4 @@
+import { getGen3EventFlagsOffset } from '../offsets';
 import {
   FRLG_FLAG_BADGE01_GET,
   FRLG_FLAG_BADGE02_GET,
@@ -7,7 +8,6 @@ import {
   FRLG_FLAG_BADGE06_GET,
   FRLG_FLAG_BADGE07_GET,
   FRLG_FLAG_BADGE08_GET,
-  FRLG_FLAGS_OFFSET,
   RSE_FLAG_BADGE01_GET,
   RSE_FLAG_BADGE02_GET,
   RSE_FLAG_BADGE03_GET,
@@ -16,8 +16,6 @@ import {
   RSE_FLAG_BADGE06_GET,
   RSE_FLAG_BADGE07_GET,
   RSE_FLAG_BADGE08_GET,
-  RSE_FLAGS_OFFSET_E,
-  RSE_FLAGS_OFFSET_RS,
 } from './constants';
 
 const BITS_PER_BYTE = 8;
@@ -28,15 +26,13 @@ const BIT_MASK = 1;
  */
 export function parseGen3NarrativeFlags(view: DataView, saveBlock1Offset: number, gameVersion: string) {
   try {
-    let baseFlagsOffset = 0;
-
-    if (gameVersion === 'emerald') {
-      baseFlagsOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_E;
-    } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
-      baseFlagsOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_RS;
-    } else if (gameVersion === 'firered' || gameVersion === 'leafgreen') {
-      baseFlagsOffset = saveBlock1Offset + FRLG_FLAGS_OFFSET;
-    } else {
+    if (
+      gameVersion !== 'emerald' &&
+      gameVersion !== 'ruby' &&
+      gameVersion !== 'sapphire' &&
+      gameVersion !== 'firered' &&
+      gameVersion !== 'leafgreen'
+    ) {
       return {
         badges: 0,
         flags: {
@@ -52,6 +48,8 @@ export function parseGen3NarrativeFlags(view: DataView, saveBlock1Offset: number
         upcomingBoss: 'Unknown',
       };
     }
+
+    const baseFlagsOffset = saveBlock1Offset + getGen3EventFlagsOffset(gameVersion);
 
     const readFlag = (flagId: number) => {
       const byteOffset = baseFlagsOffset + Math.floor(flagId / BITS_PER_BYTE);

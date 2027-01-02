@@ -1,5 +1,5 @@
 import type { GameVersion } from '../../parsers/common';
-import { FRLG_FLAGS_OFFSET, RSE_FLAGS_OFFSET_E, RSE_FLAGS_OFFSET_RS } from '../narrative/constants';
+import { getGen3EventFlagsOffset } from '../offsets';
 import {
   FRLG_FLAG_DEFEATED_ARTICUNO,
   FRLG_FLAG_DEFEATED_MEWTWO,
@@ -29,17 +29,17 @@ export function parseGen3MissedItemsAndMilestones(
   gameVersion: GameVersion,
 ): Gen3MissedItemsAndMilestones {
   try {
-    let baseFlagsOffset = 0;
-
-    if (gameVersion === 'emerald') {
-      baseFlagsOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_E;
-    } else if (gameVersion === 'ruby' || gameVersion === 'sapphire') {
-      baseFlagsOffset = saveBlock1Offset + RSE_FLAGS_OFFSET_RS;
-    } else if (gameVersion === 'firered' || gameVersion === 'leafgreen') {
-      baseFlagsOffset = saveBlock1Offset + FRLG_FLAGS_OFFSET;
-    } else {
+    if (
+      gameVersion !== 'emerald' &&
+      gameVersion !== 'ruby' &&
+      gameVersion !== 'sapphire' &&
+      gameVersion !== 'firered' &&
+      gameVersion !== 'leafgreen'
+    ) {
       return { missedMasterBall: false, missedLegendaries: [] };
     }
+
+    const baseFlagsOffset = saveBlock1Offset + getGen3EventFlagsOffset(gameVersion);
 
     const readFlag = (flagId: number) => {
       const byteOffset = baseFlagsOffset + Math.floor(flagId / BITS_PER_BYTE);

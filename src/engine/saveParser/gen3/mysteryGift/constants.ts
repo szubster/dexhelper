@@ -1,7 +1,4 @@
 // Constants for Mystery Gift parsing
-export const MYSTERY_GIFT_FLAGS_OFFSET_EMERALD = 0x1270;
-export const MYSTERY_GIFT_FLAGS_OFFSET_RS = 0x1220;
-export const MYSTERY_GIFT_FLAGS_OFFSET_FRLG = 0x0ee0;
 
 // RSE Item Received Flags
 export const RSE_FLAG_RECEIVED_AURORA_TICKET_BYTE = 39;

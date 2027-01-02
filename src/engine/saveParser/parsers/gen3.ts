@@ -493,8 +493,10 @@ export function extractGen3PokemonData(view: DataView, offset: number) {
   }
 }
 
-export const GEN3_CONTEST_WINNERS_SECTION_ID = 3;
-export const GEN3_CONTEST_WINNERS_RELATIVE_OFFSET = 0x10;
+// SaveBlock1 logical base offsets for contestWinners[13] (Emerald) / contestWinners[8]+museumPortraits[5] (RS).
+// Verified against pret/pokeemerald (0x2e90) and pret/pokeruby (0x2dfc; museumPortraits at 0x2efc).
+export const GEN3_EMERALD_CONTEST_WINNERS_OFFSET = 0x2e90;
+export const GEN3_RS_CONTEST_WINNERS_OFFSET = 0x2dfc;
 export const MUSEUM_CONTEST_WINNERS_START = 8;
 export const MUSEUM_CONTEST_WINNERS_COUNT = 5;
 export const CONTEST_WINNER_STRUCT_SIZE = 32;
@@ -1655,14 +1657,17 @@ export function parseGen3TrainerId(view: DataView, section0Offset: number): { tr
  * Parses the Contest Winners array to determine if the player has unlocked the
  * Contest Master Rank on their Trainer Card (earned by having 5 museum paintings).
  *
- * @param view - The raw save file DataView.
- * @param section3Offset - The resolved memory offset to the active Section 3.
+ * @param view - The SaveBlock1 DataView (logical sections 1-4 stitched contiguously).
+ * @param saveBlock1Offset - The base offset of SaveBlock1 within `view` (0 for a stitched view).
+ * @param gameVersion - The Hoenn game version ('emerald', 'ruby', or 'sapphire').
  * @returns True if all 5 museum paintings exist.
  * @throws Error - "The save file is corrupted or incomplete." on out-of-bounds reads.
  */
-export function parseGen3ContestMaster(view: DataView, section3Offset: number): boolean {
+export function parseGen3ContestMaster(view: DataView, saveBlock1Offset: number, gameVersion: string): boolean {
   try {
-    const baseOffset = section3Offset + GEN3_CONTEST_WINNERS_RELATIVE_OFFSET;
+    const contestWinnersOffset =
+      gameVersion === 'emerald' ? GEN3_EMERALD_CONTEST_WINNERS_OFFSET : GEN3_RS_CONTEST_WINNERS_OFFSET;
+    const baseOffset = saveBlock1Offset + contestWinnersOffset;
 
     for (let i = 0; i < MUSEUM_CONTEST_WINNERS_COUNT; i++) {
       const winnerIndex = MUSEUM_CONTEST_WINNERS_START + i;
@@ -1961,7 +1966,7 @@ export function parseGen3(view: DataView, _forcedVersion?: GameVersion): Gen3Sav
     let hasContestMaster = false;
     if (isHoenn) {
       try {
-        hasContestMaster = parseGen3ContestMaster(saveBlock1View, GEN3_SECTION_DATA_SIZE * 2);
+        hasContestMaster = parseGen3ContestMaster(saveBlock1View, 0, gameVersion);
       } catch {
         // Ignored
       }

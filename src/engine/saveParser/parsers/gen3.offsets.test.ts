@@ -71,6 +71,9 @@ describe('Gen 3 SaveBlock1/SaveBlock2 real-fixture offset regression suite (DH-4
       // Hidden Item Flags at SaveBlock1 0x1270 + 0x3e (nibble-shifted)
       expect(emeraldVit.hiddenItemFlags?.length).toBe(14);
       expect(emeraldVit.hiddenItemFlags?.[0]).toBe(0xfc);
+
+      // Contest Master museum portraits at SaveBlock1 0x2e90 + 8 * 0x20 + 0x08 (all 5 populated in emerald-vithuang.sav)
+      expect(emeraldVit.gen3TrainerCard?.hasContestMaster).toBe(true);
     });
 
     it('extracts patched Emerald Battle Frontier SaveBlock2 (BP + win streaks), SaveBlock1 symbols, Weather Anomaly, and Static Encounters', () => {
@@ -167,6 +170,31 @@ describe('Gen 3 SaveBlock1/SaveBlock2 real-fixture offset regression suite (DH-4
       expect(staticEncounters.groudonKyogre).toBe(true);
       expect(parsed.gen3TrickHouse?.level).toBe(5);
       expect(parsed.gen3TrickHouse?.landmarkFlag).toBe(true);
+    });
+
+    it('reads RS Contest Master museum portraits from 0x2dfc and ignores Emerald offset 0x2e90', () => {
+      const emeraldOffsetOnly = patchGen3Save('tests/fixtures/ruby-vithuang-2.sav', {
+        gameVersion: 'ruby',
+        saveBlock1Writes: [0, 1, 2, 3, 4].map((i) => ({
+          logicalOffset: 0x2e90 + (8 + i) * 32 + 8,
+          bytes: u16le(25),
+        })),
+      });
+      const emeraldParsed = parseGen3(
+        new DataView(emeraldOffsetOnly.buffer, emeraldOffsetOnly.byteOffset, emeraldOffsetOnly.byteLength),
+        'ruby',
+      );
+      expect(emeraldParsed.gen3TrainerCard?.hasContestMaster).toBe(false);
+
+      const rsPatched = patchGen3Save('tests/fixtures/ruby-vithuang-2.sav', {
+        gameVersion: 'ruby',
+        saveBlock1Writes: [0, 1, 2, 3, 4].map((i) => ({
+          logicalOffset: 0x2dfc + (8 + i) * 32 + 8,
+          bytes: u16le(25),
+        })),
+      });
+      const rsParsed = parseGen3(new DataView(rsPatched.buffer, rsPatched.byteOffset, rsPatched.byteLength), 'ruby');
+      expect(rsParsed.gen3TrainerCard?.hasContestMaster).toBe(true);
     });
   });
 

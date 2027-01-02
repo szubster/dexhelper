@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  EMERALD_EVENT_FLAGS_BASE_OFFSET,
   EMERALD_MOVE_TUTOR_DOUBLE_EDGE_FLAG,
   EMERALD_MOVE_TUTOR_DYNAMIC_PUNCH_FLAG,
   EMERALD_MOVE_TUTOR_EXPLOSION_FLAG,
@@ -11,7 +10,6 @@ import {
   EMERALD_MOVE_TUTOR_SLEEP_TALK_FLAG,
   EMERALD_MOVE_TUTOR_SUBSTITUTE_FLAG,
   EMERALD_MOVE_TUTOR_SWAGGER_FLAG,
-  FRLG_EVENT_FLAGS_BASE_OFFSET,
   FRLG_MOVE_TUTOR_BLAST_BURN_FLAG,
   FRLG_MOVE_TUTOR_BODY_SLAM_FLAG,
   FRLG_MOVE_TUTOR_COUNTER_FLAG,
@@ -33,11 +31,6 @@ import {
 } from './constants';
 
 describe('Gen 3 Move Tutor Constants', () => {
-  it('should define correct base offsets for Event Flags', () => {
-    expect(EMERALD_EVENT_FLAGS_BASE_OFFSET).toBe(0x1270);
-    expect(FRLG_EVENT_FLAGS_BASE_OFFSET).toBe(0x0ee0);
-  });
-
   it('should match Emerald Move Tutor flag offsets correctly', () => {
     // Tests mapping according to the knowledge base:
     // Swagger | 0x1B1 | 433 | +0x36 | 1
