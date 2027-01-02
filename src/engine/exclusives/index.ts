@@ -1,19 +1,32 @@
 import type { SaveData } from '../saveParser/index';
-import { formatVersionExclusiveReason } from './common';
+import { formatVersionExclusiveReason, isKnownVersion } from './common';
 import {
   GEN1_VERSION_EXCLUSIVES,
+  type Gen1GameVersion,
   getGen1SpecialUnobtainableReason,
   getUnobtainableReason as getUnobtainableReasonGen1,
 } from './gen1Exclusives';
-import { GEN2_VERSION_EXCLUSIVES, getGen2UnobtainableReason } from './gen2Exclusives';
-import { GEN3_VERSION_EXCLUSIVES, getGen3UnobtainableReason } from './gen3Exclusives';
+import { GEN2_VERSION_EXCLUSIVES, type Gen2GameVersion, getGen2UnobtainableReason } from './gen2Exclusives';
+import { GEN3_VERSION_EXCLUSIVES, type Gen3GameVersion, getGen3UnobtainableReason } from './gen3Exclusives';
 
 export { formatVersionExclusiveReason };
+
+type ExclusiveGameVersion = Gen1GameVersion | Gen2GameVersion | Gen3GameVersion;
+type VersionExclusivesMap =
+  | Record<Gen1GameVersion, number[]>
+  | Record<Gen2GameVersion, number[]>
+  | Record<Gen3GameVersion, number[]>
+  | Record<ExclusiveGameVersion, number[]>;
 
 /**
  * Returns version exclusives map for a given generation or combined map if unstated.
  */
-export function getVersionExclusivesMap(generation?: number): Record<string, number[]> {
+export function getVersionExclusivesMap(generation: 1): Record<Gen1GameVersion, number[]>;
+export function getVersionExclusivesMap(generation: 2): Record<Gen2GameVersion, number[]>;
+export function getVersionExclusivesMap(generation: 3): Record<Gen3GameVersion, number[]>;
+export function getVersionExclusivesMap(generation?: undefined): Record<ExclusiveGameVersion, number[]>;
+export function getVersionExclusivesMap(generation?: SaveData['generation']): VersionExclusivesMap;
+export function getVersionExclusivesMap(generation?: SaveData['generation']): VersionExclusivesMap {
   switch (generation) {
     case 1:
       return GEN1_VERSION_EXCLUSIVES;
@@ -28,27 +41,13 @@ export function getVersionExclusivesMap(generation?: number): Record<string, num
 
 /**
  * Unified evaluator for version exclusive and special unobtainable Pokémon reasons.
- * Accepts both 3-arg (pokemonId, gameVersion, ownedSet, generation?)
- * and 4-arg (pokemonId, gameVersion, ownedCount, ownedSet, generation?) signatures for backward compatibility.
  */
 export function getUnobtainableReason(
   pokemonId: number,
   gameVersion: string,
-  arg3: Set<number> | number,
-  arg4?: Set<number> | number,
-  arg5?: number,
+  ownedSet: Set<number>,
+  generation?: SaveData['generation'],
 ): string | null {
-  let ownedSet: Set<number>;
-  let generation: number | undefined;
-
-  if (typeof arg3 === 'number') {
-    ownedSet = (arg4 as Set<number>) ?? new Set();
-    generation = arg5;
-  } else {
-    ownedSet = arg3;
-    generation = typeof arg4 === 'number' ? arg4 : undefined;
-  }
-
   if (generation === 1) {
     return getUnobtainableReasonGen1(pokemonId, gameVersion, ownedSet.size, ownedSet);
   }
@@ -64,7 +63,7 @@ export function getUnobtainableReason(
   if (gen1Reason) return gen1Reason;
 
   const exclusivesMap = getVersionExclusivesMap();
-  const exclusives = exclusivesMap[versionKey] || [];
+  const exclusives = isKnownVersion(exclusivesMap, versionKey) ? exclusivesMap[versionKey] : [];
 
   if (exclusives.includes(pokemonId) && !ownedSet.has(pokemonId)) {
     return formatVersionExclusiveReason(versionKey);
@@ -83,13 +82,15 @@ export function getGameExclusives(saveData: SaveData): { missing: number[]; avai
   const version = saveData.gameVersion.toLowerCase();
   const exclusivesMap = getVersionExclusivesMap(saveData.generation);
 
-  const missing = exclusivesMap[version] || [];
+  const entries = Object.entries(exclusivesMap);
+  const missing = entries.find(([v]) => v === version)?.[1] ?? [];
+  const missingSet = new Set(missing);
 
   const availableSet = new Set<number>();
-  for (const [v, missingList] of Object.entries(exclusivesMap)) {
+  for (const [v, missingList] of entries) {
     if (v !== version) {
       for (const id of missingList) {
-        if (!missing.includes(id)) {
+        if (!missingSet.has(id)) {
           availableSet.add(id);
         }
       }

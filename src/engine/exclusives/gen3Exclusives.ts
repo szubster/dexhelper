@@ -1,7 +1,9 @@
-import { formatVersionExclusiveReason } from './common';
+import { formatVersionExclusiveReason, isKnownVersion } from './common';
+
+export type Gen3GameVersion = 'ruby' | 'sapphire' | 'emerald' | 'firered' | 'leafgreen';
 
 // Following Gen 1 and 2 patterns, these lists represent Pokémon that are UNOBTAINABLE in the key's version.
-export const GEN3_VERSION_EXCLUSIVES: Record<string, number[]> = {
+export const GEN3_VERSION_EXCLUSIVES: Record<Gen3GameVersion, number[]> = {
   // Ruby missing (Sapphire exclusives)
   ruby: [270, 271, 272, 302, 336, 337, 380, 382],
   // Sapphire missing (Ruby exclusives)
@@ -15,8 +17,6 @@ export const GEN3_VERSION_EXCLUSIVES: Record<string, number[]> = {
 };
 
 // Represents Pokémon that are AVAILABLE as exclusives in the key's version.
-export type Gen3GameVersion = 'ruby' | 'sapphire' | 'emerald' | 'firered' | 'leafgreen';
-
 export const GEN3_AVAILABLE_EXCLUSIVES: Record<Gen3GameVersion, number[]> = {
   // Ruby exclusives (missing in Sapphire)
   ruby: [273, 274, 275, 303, 335, 338, 381, 383],
@@ -31,10 +31,14 @@ export const GEN3_AVAILABLE_EXCLUSIVES: Record<Gen3GameVersion, number[]> = {
 };
 
 export function getVersionExclusives(version: string): { missing: number[]; available: number[] } {
-  const versionKey = version.toLowerCase() as Gen3GameVersion;
-  const missing = GEN3_VERSION_EXCLUSIVES[versionKey] || [];
-  const available = GEN3_AVAILABLE_EXCLUSIVES[versionKey] || [];
-  return { missing, available };
+  const versionKey = version.toLowerCase();
+  if (!isKnownVersion(GEN3_VERSION_EXCLUSIVES, versionKey)) {
+    return { missing: [], available: [] };
+  }
+  return {
+    missing: GEN3_VERSION_EXCLUSIVES[versionKey],
+    available: GEN3_AVAILABLE_EXCLUSIVES[versionKey],
+  };
 }
 
 export function mapMissingToAvailability(
@@ -53,7 +57,8 @@ export function getGen3UnobtainableReason(
   _ownedCount: number,
   ownedSet: Set<number>,
 ): string | null {
-  const exclusives = GEN3_VERSION_EXCLUSIVES[gameVersion.toLowerCase()] || [];
+  const versionKey = gameVersion.toLowerCase();
+  const exclusives = isKnownVersion(GEN3_VERSION_EXCLUSIVES, versionKey) ? GEN3_VERSION_EXCLUSIVES[versionKey] : [];
 
   if (exclusives.includes(pokemonId) && !ownedSet.has(pokemonId)) {
     return formatVersionExclusiveReason(gameVersion);

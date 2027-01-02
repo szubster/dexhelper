@@ -1,5 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { SaveData } from '../../saveParser/index';
+import type { Gen1GameVersion } from '../gen1Exclusives';
+import type { Gen2GameVersion } from '../gen2Exclusives';
+import type { Gen3GameVersion } from '../gen3Exclusives';
 import {
   formatVersionExclusiveReason,
   getGameExclusives,
@@ -46,6 +49,9 @@ describe('exclusives/index', () => {
       expect(map).toHaveProperty('red');
       expect(map).toHaveProperty('gold');
       expect(map).toHaveProperty('ruby');
+      expectTypeOf(getVersionExclusivesMap(1)).toEqualTypeOf<Record<Gen1GameVersion, number[]>>();
+      expectTypeOf(getVersionExclusivesMap(2)).toEqualTypeOf<Record<Gen2GameVersion, number[]>>();
+      expectTypeOf(getVersionExclusivesMap(3)).toEqualTypeOf<Record<Gen3GameVersion, number[]>>();
     });
   });
 
@@ -74,10 +80,19 @@ describe('exclusives/index', () => {
       expect(reason).toContain('not available in Ruby');
     });
 
-    it('supports backward-compatible 4-argument signature (with ownedCount)', () => {
+    it('evaluates version exclusives when generation is omitted', () => {
       const ownedSet = new Set<number>();
-      const reason = getUnobtainableReason(37, 'gold', 0, ownedSet, 2);
+      const reason = getUnobtainableReason(37, 'gold', ownedSet);
       expect(reason).toContain('not available in Gold');
+    });
+
+    it('returns null for unknown or Object.prototype version keys without throwing', () => {
+      const ownedSet = new Set<number>();
+      expect(getUnobtainableReason(37, 'unknown', ownedSet)).toBeNull();
+      expect(getUnobtainableReason(37, 'toString', ownedSet)).toBeNull();
+      expect(getUnobtainableReason(27, 'constructor', ownedSet, 1)).toBeNull();
+      expect(getUnobtainableReason(37, 'toString', ownedSet, 2)).toBeNull();
+      expect(getUnobtainableReason(382, 'constructor', ownedSet, 3)).toBeNull();
     });
 
     it('returns null when Pokémon is already owned', () => {
@@ -90,6 +105,17 @@ describe('exclusives/index', () => {
       const ownedSet = new Set<number>();
       const reason = getUnobtainableReason(16, 'red', ownedSet, 1);
       expect(reason).toBeNull();
+    });
+
+    it('enforces strict parameter types without legacy positional number overload', () => {
+      expectTypeOf(getUnobtainableReason).toEqualTypeOf<
+        (
+          pokemonId: number,
+          gameVersion: string,
+          ownedSet: Set<number>,
+          generation?: SaveData['generation'],
+        ) => string | null
+      >();
     });
   });
 
@@ -113,6 +139,13 @@ describe('exclusives/index', () => {
       const exclusives = getGameExclusives(saveData);
       expect(exclusives.missing).toContain(270);
       expect(exclusives.available).toContain(273);
+    });
+
+    it('returns empty missing list for unknown gameVersion without throwing', () => {
+      const saveData = { generation: 3, gameVersion: 'unknown' } as SaveData;
+      const exclusives = getGameExclusives(saveData);
+      expect(exclusives.missing).toEqual([]);
+      expect(exclusives.available).toContain(270);
     });
   });
 });

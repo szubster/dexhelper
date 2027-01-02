@@ -49,6 +49,21 @@ describe('gen3Exclusives', () => {
       const { missing } = getVersionExclusives('Ruby');
       expect(missing).toEqual(GEN3_VERSION_EXCLUSIVES['ruby']);
     });
+
+    it('returns empty arrays for non-Gen-3, unknown, or Object.prototype version keys', () => {
+      expect(getVersionExclusives('red')).toEqual({ missing: [], available: [] });
+      expect(getVersionExclusives('unknown')).toEqual({ missing: [], available: [] });
+      expect(getVersionExclusives('toString')).toEqual({ missing: [], available: [] });
+      expect(getVersionExclusives('constructor')).toEqual({ missing: [], available: [] });
+    });
+  });
+
+  describe('getGen3UnobtainableReason invalid version safety', () => {
+    it('returns null instead of throwing on Object.prototype version keys', () => {
+      const ownedSet = new Set<number>();
+      expect(getGen3UnobtainableReason(382, 'toString', 0, ownedSet)).toBeNull();
+      expect(getGen3UnobtainableReason(382, 'constructor', 0, ownedSet)).toBeNull();
+    });
   });
 
   describe('mapMissingToAvailability', () => {
