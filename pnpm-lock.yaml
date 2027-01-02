@@ -191,8 +191,8 @@ importers:
   .:
     dependencies:
       '@cloudflare/pages-plugin-cloudflare-access':
-        specifier: ^1.0.5
-        version: 1.0.5
+        specifier: ^1.0.7
+        version: 1.0.7
       '@dexhelper/ui':
         specifier: workspace:*
         version: link:packages/ui
@@ -1033,8 +1033,8 @@ packages:
     resolution: {integrity: sha512-48OysfSW3MkQY1XjkhkpPkgrEkOvgfoyHzA2eyX5wpzFpijC02uWigv3hkNdJdT3C7ybW/U17yYHXeR68pLeww==}
     engines: {node: '>=22.0.0'}
 
-  '@cloudflare/pages-plugin-cloudflare-access@1.0.5':
-    resolution: {integrity: sha512-EGVSaUoFLxKfds2tgLWGzIk/xXLO2RqwZDUKsH/olXdNOckOMr4ShR8Pt1AJpZrakCDNiDVXmfLDJYTufxuQRw==}
+  '@cloudflare/pages-plugin-cloudflare-access@1.0.7':
+    resolution: {integrity: sha512-BpasjLdIdvgFxFqy7fgygqId34nboT2vLItMfmIKpno88NLJmuIogZAQ/7Ud8DToUhcjOab+Bs7ozfqnF1WTvQ==}
 
   '@cloudflare/unenv-preset@2.16.2':
     resolution: {integrity: sha512-JBP1+Z7ZSNG/d4mRP+y8VC5dka3tZVMLEZRvS+rzQ4DGV1EoxRFQckcJTTkXbHSQiTj0DtNI01Zwb/V2fX0mvQ==}
@@ -5678,7 +5678,7 @@ snapshots:
 
   '@cloudflare/kv-asset-handler@0.5.1': {}
 
-  '@cloudflare/pages-plugin-cloudflare-access@1.0.5': {}
+  '@cloudflare/pages-plugin-cloudflare-access@1.0.7': {}
 
   '@cloudflare/unenv-preset@2.16.2(unenv@2.0.0-rc.24)(workerd@1.20261217.1)':
     dependencies:
