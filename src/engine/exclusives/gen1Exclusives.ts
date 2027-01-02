@@ -1,6 +1,8 @@
-import { formatVersionExclusiveReason } from './common';
+import { formatVersionExclusiveReason, isKnownVersion } from './common';
 
-export const GEN1_VERSION_EXCLUSIVES: Record<string, number[]> = {
+export type Gen1GameVersion = 'red' | 'blue' | 'yellow';
+
+export const GEN1_VERSION_EXCLUSIVES: Record<Gen1GameVersion, number[]> = {
   red: [
     27,
     28, // Sandshrew, Sandslash
@@ -144,7 +146,7 @@ export function getUnobtainableReason(
   const specialReason = getGen1SpecialUnobtainableReason(pokemonId, versionKey, ownedSet);
   if (specialReason) return specialReason;
 
-  const exclusives = GEN1_VERSION_EXCLUSIVES[versionKey] || [];
+  const exclusives = isKnownVersion(GEN1_VERSION_EXCLUSIVES, versionKey) ? GEN1_VERSION_EXCLUSIVES[versionKey] : [];
   if (exclusives.includes(pokemonId) && !ownedSet.has(pokemonId)) {
     return formatVersionExclusiveReason(versionKey);
   }

@@ -382,8 +382,8 @@ function parseGen2PokemonInstance(
  * @returns 'gold', 'silver', or 'unknown'.
  */
 function detectGen2GameVersion(owned: Set<number>, seen: Set<number>): GameVersion {
-  const goldExclusives = GEN2_VERSION_EXCLUSIVES['gold'] || [];
-  const silverExclusives = GEN2_VERSION_EXCLUSIVES['silver'] || [];
+  const goldExclusives = GEN2_VERSION_EXCLUSIVES.gold;
+  const silverExclusives = GEN2_VERSION_EXCLUSIVES.silver;
 
   let goldScore = 0;
   let silverScore = 0;
