@@ -24,7 +24,7 @@ describe('Gen 2 Static Encounter Flags', () => {
     // Set Ho-Oh (byte 58, bit 6)
     view.setUint8(offset + EVENT_FLAG_HO_OH_BYTE, 1 << EVENT_FLAG_HO_OH_BIT);
 
-    const result = parseGen2(view, false);
+    const result = parseGen2(view);
 
     expect(result.gen2StaticEncounters).toBeDefined();
     expect(result.gen2StaticEncounters?.sudowoodo).toBe(true);

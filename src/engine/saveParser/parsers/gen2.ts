@@ -796,12 +796,13 @@ function parseRoamingLegendaries(view: DataView, isCrystal: boolean) {
  * 4. **Badge Merging:** Merges Kanto and Johto badges.
  *
  * @param view - The raw binary save file wrapper, mapped to the Gen 2 double-bank payload.
- * @param forceCrystal - Forces the parser to use `_CRYSTAL` memory offsets, overriding the heuristic `PARTY_COUNT` detection check.
+ * @param forcedVersion - Optional version override (`'gold'`, `'silver'`, or `'crystal'`) that locks memory offsets and resolved `gameVersion`, bypassing heuristic detection.
  * @returns The extracted save state mapped to the universal `SaveData` schema.
  */
-export function parseGen2(view: DataView, forceCrystal = false): Gen2SaveData {
-  let isCrystal = forceCrystal;
-  if (!isCrystal) {
+export function parseGen2(view: DataView, forcedVersion?: GameVersion): Gen2SaveData {
+  const isForcedGen2 = forcedVersion === 'gold' || forcedVersion === 'silver' || forcedVersion === 'crystal';
+  let isCrystal = forcedVersion === 'crystal';
+  if (!isForcedGen2) {
     const gsPartyCount = view.getUint8(PARTY_COUNT_OFFSET_GS);
     const cPartyCount = view.getUint8(PARTY_COUNT_OFFSET_CRYSTAL);
     if (cPartyCount <= GEN2_MAX_PARTY_SIZE && cPartyCount > 0 && gsPartyCount > GEN2_MAX_PARTY_SIZE) {
@@ -864,7 +865,11 @@ export function parseGen2(view: DataView, forceCrystal = false): Gen2SaveData {
     if ((kBadges & (1 << i)) !== 0) badges++;
   }
 
-  let gameVersion: GameVersion = isCrystal ? 'crystal' : detectGen2GameVersion(owned, seen);
+  let gameVersion: GameVersion = isForcedGen2
+    ? forcedVersion
+    : isCrystal
+      ? 'crystal'
+      : detectGen2GameVersion(owned, seen);
   if (gameVersion === 'unknown' && !isCrystal) {
     gameVersion = 'gold';
   }

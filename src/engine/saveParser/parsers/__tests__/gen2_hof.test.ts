@@ -52,7 +52,7 @@ describe('Gen 2 Hall of Fame parsing (Integration)', () => {
     view.setUint8(0x200f, 0x92); // 'S'
     view.setUint8(0x2010, 0x50); // Terminator
 
-    const data = parseGen2(view, true);
+    const data = parseGen2(view, 'crystal');
 
     expect(data.hallOfFameCount).toBe(2);
 

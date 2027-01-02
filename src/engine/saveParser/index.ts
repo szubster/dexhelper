@@ -100,14 +100,16 @@ export async function parseSaveFile(buffer: ArrayBufferLike, forcedVersion?: Gam
     const gen2Checksum = view.getUint16(GEN2_CHECKSUM_OFFSET, true);
     const isGen2ChecksumValid = (gen2Sum & 0xffff) === gen2Checksum;
 
+    const isForcedGen2 = forcedVersion === 'gold' || forcedVersion === 'silver' || forcedVersion === 'crystal';
+
     if (isGen1ChecksumValid && isGen1Save(view)) {
       const { parseGen1 } = await import('./parsers/gen1');
       return parseGen1(view, forcedVersion);
     } else if (isGen2ChecksumValid) {
       const { parseGen2 } = await import('./parsers/gen2');
-      if (isGen2Save(view, true)) return parseGen2(view, true);
-      if (isGen2Save(view, false)) return parseGen2(view, false);
-      // If checksum is valid but structure is weird, still try to parse
+      if (isForcedGen2) return parseGen2(view, forcedVersion);
+      if (isGen2Save(view, true)) return parseGen2(view, 'crystal');
+      // Gold/Silver structural match or valid checksum with unusual structure
       return parseGen2(view);
     } else {
       // Fallback for saves with broken checksums but valid structure
@@ -119,15 +121,18 @@ export async function parseSaveFile(buffer: ArrayBufferLike, forcedVersion?: Gam
       //
       // This fallback checks internal memory offsets (like party counts and string terminators)
       // rather than mathematical checksums.
-      if (isGen1Save(view)) {
+      if (isForcedGen2 && (isGen2Save(view, true) || isGen2Save(view, false))) {
+        const { parseGen2 } = await import('./parsers/gen2');
+        return parseGen2(view, forcedVersion);
+      } else if (isGen1Save(view)) {
         const { parseGen1 } = await import('./parsers/gen1');
         return parseGen1(view, forcedVersion);
       } else if (isGen2Save(view, true)) {
         const { parseGen2 } = await import('./parsers/gen2');
-        return parseGen2(view, true);
+        return parseGen2(view, 'crystal');
       } else if (isGen2Save(view, false)) {
         const { parseGen2 } = await import('./parsers/gen2');
-        return parseGen2(view, false);
+        return parseGen2(view);
       }
       throw new Error(
         'Could not detect a valid Pokémon Red/Blue/Yellow, Gold/Silver/Crystal, or Ruby/Sapphire/Emerald/FireRed/LeafGreen save file. Please ensure you are uploading a .sav file from a Gen 1, Gen 2, or Gen 3 game.',

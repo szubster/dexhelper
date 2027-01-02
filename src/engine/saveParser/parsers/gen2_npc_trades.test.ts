@@ -60,7 +60,7 @@ describe('parseGen2 - NPC Trades', () => {
     // Set crystal detection flag (usually involves checking money/johto badges or map)
     view.setUint8(0x24eb, 0b00101010); // Mock NPC trade flags byte at 0x24eb for Crystal
 
-    const result = parseGen2(view, true);
+    const result = parseGen2(view, 'crystal');
 
     expect(result.npcTradeFlags).toEqual([
       false, // 0
